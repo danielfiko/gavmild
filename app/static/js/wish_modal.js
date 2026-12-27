@@ -61,6 +61,13 @@ $("#admin-generate-image-btn").on("click", function() {
                         $(".modal-left img").attr("src", data.img_url);
                         $btn.prop("disabled", false).text("Generer");
                     }
+                }).fail(function(xhr) {
+                    clearInterval(poller);
+                    var msg = xhr.responseJSON && xhr.responseJSON.error
+                        ? xhr.responseJSON.error
+                        : "Bilbegenereringen mislyktes.";
+                    $error.text(msg).show();
+                    $btn.prop("disabled", false).text("Generer");
                 });
             }, 3000);
         }

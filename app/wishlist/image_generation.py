@@ -7,6 +7,8 @@ from io import BytesIO
 
 from flask import current_app
 
+IMAGE_MODEL = "gpt-image-2.6-flare"
+
 
 prompt = """A flat, minimal illustration representing:
 "[PRODUCT_NAME]". [DESCRIPTION].
@@ -20,7 +22,10 @@ Suitable as a product placeholder in a modern wishlist app.
 
 
 def generate_image(product_name: str, description: str) -> str:
-    client = OpenAI(api_key=current_app.config["OPENAI_TOKEN"])
+    api_key = current_app.config.get("OPENAI_TOKEN")
+    if not api_key:
+        raise RuntimeError("OPENAI_TOKEN is not configured")
+    client = OpenAI(api_key=api_key)
     folder_path = os.path.join(
         current_app.root_path, "static", "img", "generated_images"
     )
@@ -29,7 +34,7 @@ def generate_image(product_name: str, description: str) -> str:
         prompt=prompt.replace("[PRODUCT_NAME]", product_name).replace(
             "[DESCRIPTION]", description
         ),
-        model="gpt-image-1-mini",
+        model=IMAGE_MODEL,
         output_format="webp",
         quality="medium",
         size="1024x1024",
