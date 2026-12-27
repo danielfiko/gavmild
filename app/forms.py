@@ -208,7 +208,7 @@ class WishForm(FlaskForm):
     list_id = SelectField(
         "Ønskeliste",
         coerce=int,
-        validators=[Optional()],
+        validators=[InputRequired(message="Velg en ønskeliste.")],
         choices=[],
         render_kw={"form": "wishform"},
     )
