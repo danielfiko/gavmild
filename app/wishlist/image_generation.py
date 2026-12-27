@@ -25,7 +25,7 @@ def generate_image(product_name: str, description: str) -> str:
     api_key = current_app.config.get("OPENAI_TOKEN")
     if not api_key:
         raise RuntimeError("OPENAI_TOKEN is not configured")
-    client = OpenAI(api_key=api_key)
+    client = OpenAI(api_key=api_key, max_retries=0)
     folder_path = os.path.join(
         current_app.root_path, "static", "img", "generated_images"
     )

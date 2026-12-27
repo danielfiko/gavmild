@@ -101,6 +101,16 @@ def create_app(config_class: type | None = None):
                 )
                 conn.commit()
 
+        if "img_generation_attempted_at" not in existing_wish_columns:
+            with db.engine.connect() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE wish ADD COLUMN "
+                        "img_generation_attempted_at DATETIME NULL"
+                    )
+                )
+                conn.commit()
+
         existing_claim_columns = [
             col["name"] for col in inspector.get_columns("claimed_wish")
         ]

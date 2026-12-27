@@ -108,6 +108,7 @@ class Wish(db.Model):
     url: Mapped[str | None] = mapped_column(db.String(255))
     img_url: Mapped[str | None] = mapped_column(db.String(255))
     img_broken_since: Mapped[datetime | None] = mapped_column(db.DateTime)
+    img_generation_attempted_at: Mapped[datetime | None] = mapped_column(db.DateTime)
     desired: Mapped[bool] = mapped_column(db.Boolean, default=0)
     price: Mapped[int | None] = mapped_column(db.Integer)
     deleted_at: Mapped[datetime | None] = mapped_column(
