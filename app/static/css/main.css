@@ -705,6 +705,81 @@ input.chk-btn {
   }
 }
 
+.wish-select {
+  display: none;
+}
+
+.selecting-wishes {
+  & .wish-item {
+    cursor: pointer;
+  }
+
+  & .wish-icons {
+    display: none;
+  }
+
+  & .wish-select {
+    display: block;
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    width: 24px;
+    height: 24px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+}
+
+.wish-item--selected {
+  outline: 3px solid var(--color-primary);
+}
+
+.selection-bar, .toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-lg);
+}
+
+.selection-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+
+  &[hidden] {
+    display: none;
+  }
+
+  & select {
+    width: auto;
+    max-width: 12em;
+    margin: 0;
+  }
+
+  & :disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.toast {
+  z-index: 20;
+
+  & img {
+    width: 48px;
+    border-radius: var(--radius-sm);
+  }
+}
+
 .wish-item--claimed {
   opacity: 0.45;
 
@@ -1341,6 +1416,11 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Mobile Navigation --- */
 
 @media only screen and (max-width: 979px) {
+  /* Above the footer */
+  .selection-bar, .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
   .dashboard-element > div:first-child div {
     padding: var(--space-4);
   }

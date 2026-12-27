@@ -1,6 +1,7 @@
 {% extends "layouts/logged_in_content.html" %}
 {% block content_header %}
 <script src="{{ url_for('static', filename='js/wish_pages.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wish_selection.js') }}"></script>
     {{ super() }}
     {% if "user" in filter %}
         <label>Sorter etter:</label>
@@ -11,6 +12,9 @@
         </select>
     {% else %}
         <div class="flex-grow"></div>
+    {% endif %}
+    {% if filter == "user/%s" % current_user.id %}
+    <button type="button" id="select-wishes" class="btn btn-secondary btn-sm" aria-pressed="false">Velg flere</button>
     {% endif %}
     <button id="toggle-claimed-icons" class="toggle-claimed-btn" title="Skjul/vis ta-ikoner">
         <i class="fa fa-eye"></i>
@@ -33,4 +37,20 @@
 {% endif %}
     <div class="wishes-list">
     </div>
+    {% if filter == "user/%s" % current_user.id %}
+    <div id="selection-bar" class="selection-bar" role="region" aria-label="Valgte ønsker" hidden>
+        <strong id="selection-count" aria-live="polite">0 valgt</strong>
+        <button type="button" id="select-all-wishes" class="btn btn-secondary btn-sm">Velg alle</button>
+        {% if lists %}
+        <select id="move-selected" aria-label="Flytt til liste" disabled>
+            <option value="" selected disabled>Flytt til …</option>
+            {% for list in lists %}
+            <option value="{{ list.id }}">{{ list.title }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button type="button" id="delete-selected" class="btn btn-danger btn-sm" disabled>Slett</button>
+        <button type="button" id="cancel-selection" class="btn btn-secondary btn-sm">Avbryt</button>
+    </div>
+    {% endif %}
 {% endblock %}

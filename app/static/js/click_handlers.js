@@ -126,11 +126,15 @@ function logoutUser() {
 }
 
 function filterWishesByList() {
-    // Filter visible wish cards by list when a list label pill is clicked.
-    // 'all' resets to showing every wish; any other value narrows by list_id.
     $('.list-filter-pill').removeClass('active');
     $(this).addClass('active');
-    var listId = $(this).data('list-id');
+    showFilteredWishes();
+}
+
+function showFilteredWishes() {
+    // Show the wishes in the list whose label pill is active.
+    // 'all' shows every wish; any other value narrows by list_id.
+    var listId = $('.list-filter-pill.active').data('list-id') || 'all';
     var wishes = user_wishes || [];
     var toShow = listId === 'all'
         ? wishes

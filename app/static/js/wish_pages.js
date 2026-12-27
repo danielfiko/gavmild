@@ -49,7 +49,7 @@ $(document).ready(function() {
             var currentWidth = $(window).width();
             if (currentWidth !== lastWindowWidth) {
                 lastWindowWidth = currentWidth;
-                calculateColumnsAndAppendWishes(user_wishes);
+                showFilteredWishes();
             }
         }, 150);
     });
@@ -80,10 +80,10 @@ function requestWishes() {
     }).then(function(wishes) {
         user_wishes = wishes;
         if (!Object.keys(wishes).length) {
-            $("main").append("<h2>Ingen ønsker</h2>");
+            $(".wishes-list").html("<h2>Ingen ønsker</h2>");
         }
         else {
-            calculateColumnsAndAppendWishes(wishes)
+            showFilteredWishes();
         }
     });
 }
@@ -103,6 +103,12 @@ function appendWishesToMain(wishes, columns) {
     }
     $.each(wishes, function(index, wish){
         let $div = $("<div>").attr({"class":"wish-item" + (wish.claimed ? " wish-item--claimed" : ""), "id": wish.id}).appendTo(".wish-column:nth-child("+current_column+")");
+        if (wish.own && $("#select-wishes").length) {
+            $('<input type="checkbox" class="wish-select">')
+                .val(wish.id)
+                .attr("aria-label", "Velg " + wish.title)
+                .appendTo($div);
+        }
         let $icons = $("<div>").addClass("wish-icons").appendTo($div);
         if (wish.claimed) {
             $icons.append('<i class="fa fa-check-circle icon-green"></i>')
@@ -166,6 +172,13 @@ function appendWishesToMain(wishes, columns) {
     });
     // $(".wish-item").click(function() {  });
     $(".wish-item").on("click", function(event) {
+        if ($("body").hasClass("selecting-wishes")) {
+            if (!$(event.target).is(".wish-select")) {
+                event.preventDefault();
+                $(this).find(".wish-select").trigger("click");
+            }
+            return;
+        }
         if (
             !$(event.target).is("a") &&
             !$(event.target).closest("select, button, input, label").length
@@ -173,6 +186,7 @@ function appendWishesToMain(wishes, columns) {
             loadModal("/api/wish/" + this.id);
         }
     });
+    restoreSelection();
 }
 
 // Fetch archived lists from the server and render collapsible panels in the

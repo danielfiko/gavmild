@@ -216,6 +216,27 @@ function showAlertModal(options) {
         }})
 }
 
+// Show a short message at the bottom of the page. options: img, action_text, action.
+function showToast(message, options = {}) {
+    $(".toast").remove();
+    var $toast = $('<div class="toast" role="status">');
+    if (options.img) {
+        $toast.append($('<img alt="">').attr("src", options.img));
+    }
+    $toast.append($("<span>").text(message));
+    if (options.action) {
+        $('<button type="button" class="btn btn-secondary btn-sm">')
+            .text(options.action_text)
+            .on("click", function() {
+                $toast.remove();
+                options.action();
+            })
+            .appendTo($toast);
+    }
+    $toast.appendTo("body");
+    setTimeout(function() { $toast.remove(); }, options.action ? 10000 : 4000);
+}
+
 function removeAlertModal() {
     $(".confirm-action.content").remove();
     $("#modal-confirm").hide();

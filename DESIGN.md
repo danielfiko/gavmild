@@ -36,7 +36,8 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 | Liten | legg til `btn-sm` | Knapper i tabellrader og lister | Løs, Forleng 7 dager |
 
 - `btn-danger` har hvit bakgrunn med tekst og ramme i `--color-error-text`. Da skiller den seg fra den røde hovedknappen.
-- Sletting som ikke kan angres, skal bekreftes. Knappen i bekreftelsen sier hva som skjer: «Slett ønsket», ikke «OK».
+- Sletting som kan angres, skjer med en gang. En `toast` nederst sier hva som skjedde, og har knappen «Angre».
+- Sletting som ikke kan angres, skal bekreftes. Knappen i bekreftelsen sier hva som skjer: «Slett nøkkelen», ikke «OK».
 - Knappeteksten er et verb. «Lagre profil» er bedre enn «Send».
 - Bruk `<button>` når noe skjer, og `<a>` når brukeren går til en annen side. En lenke som skal se ut som en knapp, får de samme `btn`-klassene.
 - Hovedknappen står først, og Avbryt står etter.

@@ -247,6 +247,8 @@ button.co-wish-search-field {
 
 .form-options {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   align-content: center;
   justify-content: space-between;
 
@@ -301,6 +303,7 @@ label[for="co_wisher"] {
 
 .form-actions {
   display: flex;
+  margin-inline-start: auto;
   align-items: center;
   gap: var(--space-3);
 }
@@ -332,7 +335,7 @@ label[for="co_wisher"] {
   color: var(--color-gray-700);
 }
 
-.delete-wish, .modal-btn-close-msg {
+.modal-btn-close-msg {
   cursor: pointer;
 }
 

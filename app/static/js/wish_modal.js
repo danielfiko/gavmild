@@ -25,7 +25,7 @@ if ($(".modal .co-wisher-list li:first").length) {
         $('label[for="co_wisher"]').css("visibility", "visible");
 }
 
-$(".delete-wish").click( function(){deleteWish(this.id)} )
+$(".delete-wish").click( function(){deleteWish($(this).data("wish-id"))} )
 $(".icon-dead-link").click( function(){ reportDeadLink(this.id) });
 
 $("#admin-generate-image-btn").on("click", function() {
@@ -115,12 +115,8 @@ function get_prisjakt_details() {
 }
 
 function deleteWish(id) {
-    loadModal("/api/delete").then(function() {
-        $("#confirm-btn").one("click", function() {
-            loadModal("/api/delete/" + id, "DELETE").then(function() {
-                requestWishes();
-            });
-        });
+    deleteWishes([id]).done(function() {
+        $("#modal .close-modal-btn").first().trigger("click");
     });
 }
 
