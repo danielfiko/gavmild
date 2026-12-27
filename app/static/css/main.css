@@ -861,6 +861,11 @@ body.hide-claimed-icons .wish-item--claimed {
   opacity: 1;
 }
 
+/* The status also reveals a claim, but it is needed on the page with your claims */
+body.hide-claimed-icons:not(:has(#filter[value="claimed"])) .claim-status-select {
+  display: none;
+}
+
 
 .co-wisher-list {
   & a {
