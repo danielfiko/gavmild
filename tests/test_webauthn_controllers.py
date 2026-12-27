@@ -183,7 +183,7 @@ class TestAuthentication:
         descriptors = generate_options.call_args.kwargs["allow_credentials"]
         assert len(descriptors) == 1
         assert descriptors[0].id == b"credential-id"
-        assert descriptors[0].transports == [AuthenticatorTransport.USB]
+        assert descriptors[0].transports is None
         with client.session_transaction() as session:
             assert session["webauthn_authentication_user_id"] == sample_user.id
 

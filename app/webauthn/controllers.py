@@ -257,10 +257,7 @@ def handler_generate_authentication_options() -> ResponseReturnValue:
 
     allow_credentials = (
         [
-            PublicKeyCredentialDescriptor(
-                id=credential.id,
-                transports=credential.transport_types(),
-            )
+            PublicKeyCredentialDescriptor(id=credential.id)
             for credential in user.webauthn_credentials
         ]
         if user is not None

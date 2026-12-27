@@ -136,22 +136,27 @@ async function handleRegistration() {
 }
 
 async function handleLogin() {
+    const { WebAuthnAbortService } = SimpleWebAuthnBrowser;
+    WebAuthnAbortService.cancelCeremony();
+
     try {
         await beginAuthentication(false);
     } catch (error) {
-        if (error.name !== 'NotAllowedError') {
+        const cause = error.cause;
+        const browserErrorName = cause?.name || error.name;
+        if (browserErrorName !== 'NotAllowedError') {
             console.error('WebAuthn authentication failed', error);
         }
         if (error.name === 'WebAuthnVerificationError') {
             showWebAuthnError(error.message);
         } else if (
-            error.name === 'NotAllowedError' ||
-            error.name === 'AbortError'
+            browserErrorName === 'NotAllowedError' ||
+            browserErrorName === 'AbortError'
         ) {
             showWebAuthnError(
                 'Ingen passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
             );
-        } else if (error.name === 'SecurityError') {
+        } else if (browserErrorName === 'SecurityError') {
             showWebAuthnError(
                 'Nettleseren avviste sikkerhetsnøkkelen. Prøv en oppdatert nettleser.'
             );
