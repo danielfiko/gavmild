@@ -10,17 +10,13 @@ $(document).ready(function() {
         $('#order_by').val(savedOrderBy);
     }
 
-    // With hidden claims, a missing wish would reveal that it is claimed.
-    // So the two choices are never on at the same time.
-    setOnlyAvailable(
-        localStorage.getItem('onlyAvailable') === 'true' &&
-        localStorage.getItem('hideClaimed') !== 'true'
-    );
-    $('#only-available').on('click', function() {
-        setOnlyAvailable(!only_available);
-        if (only_available) {
-            setHideClaimed(false);
-        }
+    setClaimView(localStorage.getItem('claimView') || (
+        // From before the menu, when hiding was the only choice
+        localStorage.getItem('hideClaimed') === 'true' ? 'hidden' : 'all'
+    ));
+    $('#claim-view').on('change', function() {
+        localStorage.setItem('claimView', this.value);
+        setClaimView(this.value);
         requestWishes();
     });
 
@@ -35,16 +31,6 @@ $(document).ready(function() {
     $("#order_by").on("change", function() {
         localStorage.setItem('orderBy', $(this).val());
         requestWishes();
-    });
-
-    // Restore hide-claimed-icons toggle from localStorage
-    setHideClaimed(localStorage.getItem('hideClaimed') === 'true');
-    $('#toggle-claimed-icons').on('click', function() {
-        setHideClaimed(!$('body').hasClass('hide-claimed-icons'));
-        if ($('body').hasClass('hide-claimed-icons') && localStorage.getItem('onlyAvailable') === 'true') {
-            setOnlyAvailable(false);
-            requestWishes();
-        }
     });
 
     // If the archived lists section exists on the page (own wish list page only),
@@ -69,19 +55,13 @@ $(document).ready(function() {
     checkPathAndLoadWishModal();
 });
 
-function setHideClaimed(hide) {
-    localStorage.setItem('hideClaimed', hide);
-    $('body').toggleClass('hide-claimed-icons', hide);
-    $('#toggle-claimed-icons').attr('aria-pressed', String(hide));
-}
-
 let only_available = false;
 
-// The choice is remembered across pages, but only used on pages with the button.
-function setOnlyAvailable(only) {
-    localStorage.setItem('onlyAvailable', only);
-    only_available = only && $('#only-available').length > 0;
-    $('#only-available').attr('aria-pressed', String(only_available));
+// The choice is remembered across pages, but only used on pages with the menu.
+function setClaimView(view) {
+    const $menu = $('#claim-view').val(view);
+    only_available = $menu.length > 0 && view === 'available';
+    $('body').toggleClass('hide-claimed-icons', $menu.length > 0 && view === 'hidden');
 }
 
 function checkPathAndLoadWishModal() {
@@ -103,7 +83,7 @@ function getWishIdFromPath() {
 function requestWishes() {
     ajaxCallCsrf("/api/wish/" + $("#filter").val(), {
         csrf_token: $("#csrf_token").val(),
-        order_by: $("#content-header select").val(),
+        order_by: $("#order_by").val(),
         only_available: only_available
     }).then(function(wishes) {
         user_wishes = wishes;

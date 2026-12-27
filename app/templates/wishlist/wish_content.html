@@ -17,11 +17,14 @@
     <button type="button" id="share-lists" class="btn btn-secondary">Del</button>
     <button type="button" id="select-wishes" class="btn btn-secondary" aria-pressed="false">Velg flere</button>
     {% endif %}
-    {# Claims are not shown on your own list, and "claimed" has nothing available #}
+    {# Your own list never shows claims, and on "claimed" every wish is claimed #}
     {% if filter not in ("claimed", "user/%s" % current_user.id) and (not current_user.preferences or current_user.preferences.show_claims) %}
-    <button type="button" id="only-available" class="btn btn-secondary" title="Vis bare ønsker som ingen har tatt" aria-pressed="false">Bare ledige</button>
+    <select id="claim-view" aria-label="Tatte ønsker">
+        <option value="all">Alle ønsker</option>
+        <option value="available">Bare ledige ønsker</option>
+        <option value="hidden">Skjul hva som er tatt</option>
+    </select>
     {% endif %}
-    <button type="button" id="toggle-claimed-icons" class="btn btn-secondary" title="Skjul hvilke ønsker som er tatt" aria-pressed="false">Skjul merking</button>
 {% endblock %}
 {% block main_content %}
 {% if lists %}

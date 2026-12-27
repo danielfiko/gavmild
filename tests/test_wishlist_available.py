@@ -9,7 +9,7 @@ from app import db
 from app.auth.models import User, UserPreferences
 from app.wishlist.models import ClaimedWish, GuestClaim, Wish, WishList
 
-BUTTON = 'id="only-available"'
+MENU = 'id="claim-view"'
 
 
 @pytest.fixture()
@@ -63,7 +63,7 @@ def test_front_page_fills_up_with_available_wishes(
     assert available == [f"Ønske {number}" for number in range(2, 32)]
 
 
-def test_button_is_only_on_pages_that_show_claims(
+def test_menu_is_only_on_pages_that_show_claims(
     monkeypatch: pytest.MonkeyPatch,
     logged_in_client: FlaskClient,
     wishes: List[Wish],
@@ -72,11 +72,11 @@ def test_button_is_only_on_pages_that_show_claims(
 ) -> None:
     # The birthday query uses MariaDB functions that SQLite does not have
     monkeypatch.setattr(User, "upcoming_birthdays", lambda: [])
-    assert BUTTON in logged_in_client.get("/").text
-    assert BUTTON in logged_in_client.get(f"/user/{other_user.id}").text
-    assert BUTTON not in logged_in_client.get(f"/user/{sample_user.id}").text
-    assert BUTTON not in logged_in_client.get("/claimed").text
+    assert MENU in logged_in_client.get("/").text
+    assert MENU in logged_in_client.get(f"/user/{other_user.id}").text
+    assert MENU not in logged_in_client.get(f"/user/{sample_user.id}").text
+    assert MENU not in logged_in_client.get("/claimed").text
 
     sample_user.preferences.show_claims = False
     db.session.commit()
-    assert BUTTON not in logged_in_client.get("/").text
+    assert MENU not in logged_in_client.get("/").text
