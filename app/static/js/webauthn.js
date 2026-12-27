@@ -36,12 +36,66 @@ function showWebAuthnError(message) {
     $('.status-message-error').show();
 }
 
+async function beginAuthentication(useBrowserAutofill = false) {
+    const { startAuthentication } = SimpleWebAuthnBrowser;
+    const elemSuccess = document.getElementById('success');
+    const elemError = document.getElementById('error');
+    elemSuccess.innerHTML = '';
+    elemError.innerHTML = '';
+
+    const optionsJSON = await fetchWebAuthnOptions(
+        '/webauthn/authentication-options',
+        {email: document.getElementById('email')?.value || ''}
+    );
+    const authenticationResponse = await startAuthentication({
+        optionsJSON,
+        useBrowserAutofill,
+    });
+    const verificationResponse = await verifyWebAuthnResponse(
+        '/webauthn/authentication-verification',
+        authenticationResponse
+    );
+    const result = await verificationResponse.json();
+
+    if (verificationResponse.ok && result.verified && result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+    }
+    throw new WebAuthnVerificationError(
+        result.msg || 'Innloggingen mislyktes. Prøv igjen.'
+    );
+}
+
+class WebAuthnVerificationError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'WebAuthnVerificationError';
+    }
+}
+
 $(document).ready(function() {
-    const { browserSupportsWebAuthn } = SimpleWebAuthnBrowser;
+    const {
+        browserSupportsWebAuthn,
+        browserSupportsWebAuthnAutofill,
+    } = SimpleWebAuthnBrowser;
     if (browserSupportsWebAuthn()) {
         $('.webauthn-login').css('display', 'flex');
         $('#webauth-authenticate').on('click', handleLogin);
         $('#webauth-register').on('click', handleRegistration);
+
+        if (
+            document.getElementById('email') &&
+            browserSupportsWebAuthnAutofill()
+        ) {
+            beginAuthentication(true).catch((error) => {
+                if (
+                    error.name !== 'AbortError' &&
+                    error.name !== 'NotAllowedError'
+                ) {
+                    console.error('Conditional WebAuthn failed', error);
+                }
+            });
+        }
     }
 });
 
@@ -82,36 +136,18 @@ async function handleRegistration() {
 }
 
 async function handleLogin() {
-    const { startAuthentication } = SimpleWebAuthnBrowser;
-    const elemSuccess = document.getElementById('success');
-    const elemError = document.getElementById('error');
-    elemSuccess.innerHTML = '';
-    elemError.innerHTML = '';
-
     try {
-        const optionsJSON = await fetchWebAuthnOptions(
-            '/webauthn/authentication-options',
-            {email: document.getElementById('email')?.value || ''}
-        );
-        const authenticationResponse = await startAuthentication({
-            optionsJSON,
-        });
-        const verificationResponse = await verifyWebAuthnResponse(
-            '/webauthn/authentication-verification',
-            authenticationResponse
-        );
-        const result = await verificationResponse.json();
-
-        if (verificationResponse.ok && result.verified && result.redirect) {
-            window.location.assign(result.redirect);
-            return;
-        }
-        showWebAuthnError(result.msg || 'Innloggingen mislyktes. Prøv igjen.');
+        await beginAuthentication(false);
     } catch (error) {
         if (error.name !== 'NotAllowedError') {
             console.error('WebAuthn authentication failed', error);
         }
-        if (error.name === 'NotAllowedError' || error.name === 'AbortError') {
+        if (error.name === 'WebAuthnVerificationError') {
+            showWebAuthnError(error.message);
+        } else if (
+            error.name === 'NotAllowedError' ||
+            error.name === 'AbortError'
+        ) {
             showWebAuthnError(
                 'Ingen passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
             );
