@@ -931,6 +931,11 @@ body.hide-claimed-icons .wish-item--claimed {
     & .btn {
       margin: auto;
     }
+
+    /* The panel is as gray as the button */
+    & .btn-secondary:not(:hover) {
+      background-color: var(--color-white);
+    }
   }
 
   & table {
@@ -1304,6 +1309,10 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Mobile Navigation --- */
 
 @media only screen and (max-width: 979px) {
+  .dashboard-element > div:first-child div {
+    padding: var(--space-4);
+  }
+
   .container.nav-open {
     height: 100vh;
     height: 100dvh;
