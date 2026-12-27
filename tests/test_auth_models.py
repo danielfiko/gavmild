@@ -62,6 +62,9 @@ class TestUserMethods:
     def test_get_first_name_returns_first_name(self, sample_user: User) -> None:
         assert sample_user.get_first_name() == "Test"
 
+    def test_birthday_is_day_and_short_month(self, sample_user: User) -> None:
+        assert sample_user.birthday == "15. jan."
+
 
 class TestUserPreferencesCreate:
     def test_defaults_are_applied(self) -> None:

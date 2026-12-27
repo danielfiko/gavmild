@@ -6,12 +6,12 @@
     </a>
 </li>
 {% endmacro %}
-{% macro person_link(id, first_name, picture_url, meta=None) %}
+{% macro person_link(id, first_name, picture_url, birthday, mark_current=False) %}
 {% set url = url_for('wishlist.user', user_id=id) %}
 <li>
-    <a href="{{ url }}" class="nav-link"{% if request.path == url and not meta and id != current_user.id %} aria-current="page"{% endif %}>
+    <a href="{{ url }}" class="nav-link"{% if mark_current and request.path == url and id != current_user.id %} aria-current="page"{% endif %}>
         {{ avatar(first_name, picture_url) }}{{ first_name }}
-        {% if meta %}<span class="nav-link-meta">{{ meta }}</span>{% endif %}
+        <span class="nav-link-meta">{{ birthday }}</span>
     </a>
 </li>
 {% endmacro %}
@@ -49,6 +49,6 @@
 </h4>
 <ul class="list-no-style users">
     {% for user in users %}
-    {{ person_link(user.id, user.first_name, user.profile_picture_url) }}
+    {{ person_link(user.id, user.first_name, user.profile_picture_url, user.birthday, mark_current=True) }}
     {% endfor %}
 </ul>

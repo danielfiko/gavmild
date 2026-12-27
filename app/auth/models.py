@@ -75,6 +75,12 @@ class User(db.Model, UserMixin):
             v=self.profile_picture.version,
         )
 
+    @property
+    def birthday(self) -> str:
+        """Day and short month, without the year."""
+        month: str = ABBREVIATED_NORWEGIAN_MONTHS[self.date_of_birth.month]
+        return f"{self.date_of_birth.day}. {month}"
+
     @classmethod
     def create(
         cls,
@@ -96,7 +102,6 @@ class User(db.Model, UserMixin):
 
     @staticmethod
     def upcoming_birthdays() -> List[Dict[str, str | int | None]]:
-        month_mappings = ABBREVIATED_NORWEGIAN_MONTHS
         start = datetime.now(timezone.utc)
         end = start + timedelta(days=60)
 
@@ -143,7 +148,7 @@ class User(db.Model, UserMixin):
                     "id": user.id,
                     "first_name": user.first_name,
                     "profile_picture_url": user.profile_picture_url,
-                    "birthday": f"{user.date_of_birth.day}. {month_mappings[user.date_of_birth.month]}",
+                    "birthday": user.birthday,
                 }
             ]
         else:
@@ -152,7 +157,7 @@ class User(db.Model, UserMixin):
                     "id": u[0].id,
                     "first_name": u[0].first_name,
                     "profile_picture_url": u[0].profile_picture_url,
-                    "birthday": f"{u[0].date_of_birth.day}. {month_mappings[u[0].date_of_birth.month]}",
+                    "birthday": u[0].birthday,
                 }
                 for u in user_birthdays
             ]
