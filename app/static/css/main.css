@@ -200,11 +200,8 @@ header {
   justify-self: center;
 }
 
-/* The size of logo.png, so the page does not move when the picture arrives */
 .site-logo {
-  width: 285px;
-  max-width: 100%;
-  aspect-ratio: 285 / 216;
+  width: 100%;
 }
 
 .header-nav-container {
@@ -391,9 +388,6 @@ main {
 }
 
 .fa-stack.small {
-  display: inline-block;
-  width: 2.5em;
-  height: 2em;
   font-size: 1em;
 }
 
@@ -534,17 +528,6 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
   &:hover {
     background-color: var(--color-error-bg);
   }
-}
-
-/* The icon font arrives late, so keep room for the icons */
-.btn > i, .btn > svg,
-.header-nav a > i, .header-nav a > svg {
-  width: 1.25em;
-  text-align: center;
-}
-
-.header-nav a > i {
-  display: inline-block;
 }
 
 /* Only for table rows */

@@ -3,7 +3,7 @@ import logging
 import os
 from functools import wraps
 
-from flask import Flask, Response, abort, request
+from flask import Flask, abort
 from flask_login import current_user, LoginManager
 from flask_wtf.csrf import CSRFProtect
 from flask_bcrypt import Bcrypt
@@ -63,14 +63,6 @@ def create_app(config_class: type | None = None):
     app.register_blueprint(telegram_bp)
     app.register_blueprint(webauthn_bp)
     app.register_blueprint(admin_bp)
-
-    @app.after_request
-    def cache_images(response: Response) -> Response:
-        # Without this, browsers ask for the logo again on every page
-        if request.endpoint == "static" and request.path.startswith("/static/img/"):
-            response.cache_control.no_cache = None
-            response.cache_control.max_age = 86400 if response.status_code < 400 else 0
-        return response
 
     with app.app_context():
         db.create_all()  # TODO: Replace db.create_all() with Alembic/Flask-Migrate for proper database migrations
