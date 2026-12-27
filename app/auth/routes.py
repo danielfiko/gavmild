@@ -1,12 +1,20 @@
 from datetime import datetime, timezone
 
 from flask import render_template, redirect, url_for, flash, abort, jsonify, request
+from flask.typing import ResponseReturnValue
 from flask_login import login_required, login_user, logout_user, current_user
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import bcrypt
 from app import db
-from app.forms import RegisterForm, LoginForm, ChangePasswordForm
+from app.forms import (
+    RegisterForm,
+    LoginForm,
+    ChangePasswordForm,
+    ProfileForm,
+    ProfilePasswordForm,
+    ProfilePreferencesForm,
+)
 from app.auth import auth_bp
 from app.auth.models import User
 from app.auth.decorators import token_required
@@ -21,6 +29,10 @@ from app.auth.controllers import (
     log_user_login,
     handle_valid_token,
     authenticate_user,
+    render_profile,
+    update_password,
+    update_preferences,
+    update_profile,
 )
 from app.admin.decorators import admin_required
 
@@ -97,6 +109,53 @@ def handler_add_security_key():
     if request.method == "POST":
         return "OK", 200
     abort(405)
+
+
+@auth_bp.get("/profil")
+@login_required
+def profile() -> ResponseReturnValue:
+    return render_profile()
+
+
+@auth_bp.post("/profil")
+@login_required
+def profile_update() -> ResponseReturnValue:
+    form = ProfileForm()
+    if not form.validate_on_submit():
+        return render_profile(profile_form=form)
+    try:
+        update_profile(user=current_user, form=form)
+    except ValueError as error:
+        form.email.errors = [str(error)]
+        return render_profile(profile_form=form)
+    flash("Profilen ble lagret.", "success")
+    return redirect(url_for("auth.profile"))
+
+
+@auth_bp.post("/profil/passord")
+@login_required
+def profile_change_password() -> ResponseReturnValue:
+    form = ProfilePasswordForm()
+    if not form.validate_on_submit():
+        return render_profile(password_form=form)
+    try:
+        update_password(user=current_user, form=form)
+    except ValueError as error:
+        form.current_password.errors = [str(error)]
+        return render_profile(password_form=form)
+    flash("Passordet ble endret.", "success")
+    return redirect(url_for("auth.profile"))
+
+
+@auth_bp.post("/profil/innstillinger")
+@login_required
+def profile_update_preferences() -> ResponseReturnValue:
+    form = ProfilePreferencesForm()
+    if not form.validate_on_submit():
+        return render_profile(preferences_form=form)
+    update_preferences(user=current_user, form=form)
+    flash("Innstillingene ble lagret.", "success")
+    return redirect(url_for("auth.profile"))
 
 
 @auth_bp.route("/login")

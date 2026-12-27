@@ -5,11 +5,18 @@ import random
 from flask_login import current_user
 from flask import render_template, url_for, request
 from sqlalchemy import exists
+from sqlalchemy.exc import IntegrityError
 
 from app import bcrypt, db
-from app.forms import RegisterForm, ChangePasswordForm
-from app.auth.models import User, PasswordResetToken, UserLogin
-from app.wishlist.controllers import get_users_ordered_by_settings
+from app.forms import (
+    RegisterForm,
+    ChangePasswordForm,
+    ProfileForm,
+    ProfilePasswordForm,
+    ProfilePreferencesForm,
+)
+from app.auth.models import User, PasswordResetToken, UserLogin, UserPreferences
+from app.wishlist.controllers import get_users_ordered_by_settings, logged_in_content
 
 
 def handle_valid_token(token_entry: PasswordResetToken, name: str):
@@ -120,3 +127,62 @@ def get_users_ordered_by(order_by: str) -> list[dict]:
         {"first_name": u.first_name, "path": url_for("wishlist.user", user_id=u.id)}
         for u in get_users_ordered_by_settings()
     ]
+
+
+def update_profile(user: User, form: ProfileForm) -> None:
+    """Save the profile form. Raises ValueError if another user has the e-mail."""
+    email: str = (form.email.data or "").casefold()
+    email_owner: User | None = get_user_by_email(email=email)
+    if email_owner is not None and email_owner.id != user.id:
+        raise ValueError("E-postadressen er allerede i bruk.")
+
+    user.first_name = (form.first_name.data or "").title()
+    user.last_name = (form.last_name.data or "").title()
+    user.email = email
+    user.date_of_birth = datetime.combine(form.date_of_birth.data, time.min)
+    try:
+        db.session.commit()
+    except IntegrityError as error:
+        # Another request took the e-mail after the check above
+        db.session.rollback()
+        raise ValueError("E-postadressen er allerede i bruk.") from error
+
+
+def update_password(user: User, form: ProfilePasswordForm) -> None:
+    """Change the password. Raises ValueError if the current password is wrong."""
+    if not bcrypt.check_password_hash(user.password, form.current_password.data):
+        raise ValueError("Nåværende passord er feil.")
+
+    user.password = hash_password_to_string(password=form.new_password.data or "")
+    user.force_pw_change = False
+    db.session.commit()
+
+
+def update_preferences(user: User, form: ProfilePreferencesForm) -> None:
+    if user.preferences is None:
+        user.preferences = UserPreferences.create(user_id=user.id)
+    user.preferences.show_claims = form.show_claims.data
+    db.session.commit()
+
+
+def render_profile(
+    profile_form: ProfileForm | None = None,
+    password_form: ProfilePasswordForm | None = None,
+    preferences_form: ProfilePreferencesForm | None = None,
+) -> str:
+    """Render the profile page. A form that is not passed in shows the saved values.
+
+    formdata=None keeps a form from reading fields posted by one of the others.
+    """
+    preferences: UserPreferences | None = current_user.preferences
+    return logged_in_content(
+        template_name="profile.html",
+        page_title="Min profil",
+        profile_form=profile_form or ProfileForm(formdata=None, obj=current_user),
+        password_form=password_form or ProfilePasswordForm(formdata=None),
+        preferences_form=preferences_form
+        or ProfilePreferencesForm(
+            formdata=None,
+            show_claims=preferences.show_claims if preferences else True,
+        ),
+    )
