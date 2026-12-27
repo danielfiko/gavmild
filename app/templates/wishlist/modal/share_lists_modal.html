@@ -1,0 +1,36 @@
+{% extends "layouts/modal.html" %}
+{% block modal_content %}
+<div class="share-lists">
+    <h2>Del med noen uten konto</h2>
+    <p class="form-hint-text">Alle som har lenken, kan se listen og ta ønsker. Send den bare til folk du stoler på.</p>
+    {% if lists %}
+    <ul>
+        {% for list in lists %}
+        <li data-list-id="{{ list.id }}">
+            <h3>{{ list.title }}</h3>
+            <div class="share-off"{% if list.share_token %} hidden{% endif %}>
+                <button type="button" class="share-turn-on btn btn-secondary">Lag lenke</button>
+            </div>
+            <div class="share-on"{% if not list.share_token %} hidden{% endif %}>
+                <input type="text" class="share-url" readonly aria-label="Lenke til {{ list.title }}" data-path="{{ url_for('shared.shared_list', token=list.share_token) if list.share_token }}">
+                <div class="share-list-actions">
+                    <button type="button" class="share-copy btn btn-secondary">Kopier lenken</button>
+                    <a class="share-open btn btn-secondary" target="_blank">Se siden</a>
+                    <button type="button" class="share-turn-off btn btn-danger">Slå av</button>
+                </div>
+            </div>
+            <div class="share-confirm" hidden>
+                <p class="form-hint-text">Lenken slutter å virke for alle som har fått den. Du kan lage en ny senere. Ønsker som er tatt, forblir tatt.</p>
+                <div class="share-list-actions">
+                    <button type="button" class="share-confirm-off btn btn-danger">Slå av lenken</button>
+                    <button type="button" class="share-cancel-off btn btn-secondary">Avbryt</button>
+                </div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Du har ingen aktive lister å dele.</p>
+    {% endif %}
+</div>
+{% endblock %}

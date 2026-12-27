@@ -2,6 +2,7 @@
 {% block content_header %}
 <script src="{{ url_for('static', filename='js/wish_pages.js') }}"></script>
 <script src="{{ url_for('static', filename='js/wish_selection.js') }}"></script>
+<script src="{{ url_for('static', filename='js/share_lists.js') }}"></script>
     {{ super() }}
     {% if "user" in filter %}
         <select name="order_by" id="order_by" aria-label="Sorter etter">
@@ -13,6 +14,7 @@
         <div class="flex-grow"></div>
     {% endif %}
     {% if filter == "user/%s" % current_user.id %}
+    <button type="button" id="share-lists" class="btn btn-secondary">Del</button>
     <button type="button" id="select-wishes" class="btn btn-secondary" aria-pressed="false">Velg flere</button>
     {% endif %}
     <button id="toggle-claimed-icons" class="btn btn-secondary btn-icon" title="Vis eller skjul tatte ønsker" aria-label="Vis eller skjul tatte ønsker">

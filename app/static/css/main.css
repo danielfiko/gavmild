@@ -919,6 +919,101 @@ body.hide-claimed-icons .wish-item--claimed {
 }
 
 
+/* --- Page: Shared List (guests without an account) --- */
+
+.shared-list {
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-3) var(--space-8);
+
+  & .site-logo {
+    display: block;
+    max-width: 125px;
+    margin-block-end: var(--space-4);
+  }
+
+  & h1 {
+    font-size: var(--text-3xl);
+    overflow-wrap: break-word;
+  }
+}
+
+.shared-list-intro {
+  max-width: 40rem;
+  margin-block: var(--space-2) var(--space-5);
+  line-height: 1.5;
+}
+
+.shared-wishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--space-4);
+}
+
+.shared-wish {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: var(--space-4);
+
+  & > img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-md);
+    object-fit: contain;
+  }
+
+  & h2 {
+    font-size: var(--text-lg);
+    font-weight: 500;
+  }
+
+  & > form, & > details {
+    width: 100%;
+    margin-block-start: auto;
+  }
+}
+
+.shared-wish--claimed > :is(img, h2, p) {
+  opacity: 0.45;
+}
+
+.shared-claim {
+  & summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] summary {
+    display: none;
+  }
+
+  & form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  & input {
+    width: 100%;
+  }
+
+  & .form-hint-text {
+    margin: 0;
+  }
+}
+
+
 /* --- Page: User Sorting --- */
 
 #order_by {
@@ -1504,6 +1599,11 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Mobile Navigation --- */
 
 @media only screen and (max-width: 979px) {
+  /* Room for all the buttons on one line */
+  #content-header {
+    gap: var(--space-2);
+  }
+
   /* Above the footer */
   .selection-bar, .toast {
     bottom: calc(76px + env(safe-area-inset-bottom));
