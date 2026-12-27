@@ -36,6 +36,15 @@ function showWebAuthnError(message) {
     $('.status-message-error').show();
 }
 
+function browserErrorDetails(error) {
+    const cause = error.cause;
+    return {
+        name: cause?.name || error.name,
+        code: error.code || cause?.code || null,
+        message: cause?.message || error.message,
+    };
+}
+
 async function beginAuthentication(useBrowserAutofill = false) {
     const { startAuthentication } = SimpleWebAuthnBrowser;
     const elemSuccess = document.getElementById('success');
@@ -148,7 +157,9 @@ async function handleRegistration() {
             result.msg || 'Registreringen mislyktes. Prøv igjen.'
         );
     } catch (error) {
-        const message = error.name === 'InvalidStateError'
+        const details = browserErrorDetails(error);
+        console.error('WebAuthn registration failed', details);
+        const message = details.name === 'InvalidStateError'
             ? 'Sikkerhetsnøkkelen er allerede registrert.'
             : 'Registreringen mislyktes. Prøv igjen.';
         showWebAuthnError(message);
@@ -175,24 +186,23 @@ async function handleLogin() {
     try {
         await beginAuthentication(false);
     } catch (error) {
-        const cause = error.cause;
-        const browserErrorName = cause?.name || error.name;
-        if (browserErrorName !== 'NotAllowedError') {
-            console.error('WebAuthn authentication failed', error);
+        const details = browserErrorDetails(error);
+        if (details.name !== 'NotAllowedError') {
+            console.error('WebAuthn authentication failed', details);
         }
         if (error.name === 'WebAuthnVerificationError') {
             showWebAuthnError(error.message);
         } else if (
-            browserErrorName === 'NotAllowedError' ||
-            browserErrorName === 'AbortError'
+            details.name === 'NotAllowedError' ||
+            details.name === 'AbortError'
         ) {
             const email = document.getElementById('email')?.value.trim();
             showWebAuthnError(
                 email
-                    ? 'Ingen godkjent passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
-                    : 'Fant ingen passkey. Skriv inn e-postadressen din og prøv igjen, eller registrer passkey på nytt.'
+                    ? 'Passkeyen på denne enheten samsvarer ikke med en registrert Gavmild-nøkkel. Logg inn med passord og registrer passkeyen på nytt.'
+                    : 'Fant ingen registrert passkey på denne enheten. Skriv inn e-postadressen for eksisterende nøkler, eller logg inn med passord og registrer passkeyen på nytt.'
             );
-        } else if (browserErrorName === 'SecurityError') {
+        } else if (details.name === 'SecurityError') {
             showWebAuthnError(
                 'Nettleseren avviste sikkerhetsnøkkelen. Prøv en oppdatert nettleser.'
             );
