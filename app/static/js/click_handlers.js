@@ -12,6 +12,7 @@ function openListsModal() {
 function toggleHamburger() {
     if ($(".nav-checkbox").is(":checked")) {
         $("main").hide(0, function () {
+            $(".container").addClass("nav-open");
             $(".container").css("grid-template-columns", "1fr 0 0");
             $(".nav-toggle-item").toggle();
         })
@@ -19,6 +20,7 @@ function toggleHamburger() {
     else {
         $(".nav-toggle-item").toggle(0, function () {
             $(".container").css("grid-template-columns", "0 1fr 1fr");
+            $(".container").removeClass("nav-open");
             $("main").show(0)
         })
     }

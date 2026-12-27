@@ -1202,6 +1202,36 @@ body.hide-claimed-icons .wish-item--claimed {
   margin: 2rem;
 }
 
+/* --- Mobile Navigation --- */
+
+@media only screen and (max-width: 979px) {
+  .container.nav-open {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo"
+      "header-nav"
+      "sidebar-nav"
+      "footer";
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .container.nav-open .sidebar-nav {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .container.nav-open .users {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
 
 /* --- Media Queries — Desktop (>=980px) --- */
 
