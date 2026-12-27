@@ -8,16 +8,13 @@
   /* Brand: Primary (burgundy red — main actions, footer, emphasis) */
   --color-primary: #9d4045;
   --color-primary-hover: #863539;
+  --color-primary-tint: #f6dfe0;           /* avatars */
   --color-primary-light: #fdf2f2;          /* light tint for selected radio cards */
 
   /* Brand: Accent (blue — links, secondary buttons, dashboard actions) */
   --color-accent: #3060c0;
   --color-accent-hover: #2550a8;
   --color-accent-dark: #2d4b87;            /* darker blue for login links, webauthn */
-
-  /* Claim button states (dark navy to light blue) */
-  --color-claim: #002f65;
-  --color-claim-hover: #779ac1;
 
   /* Semantic: Status feedback */
   --color-success: #3A7734;                /* claimed icon, success accent */
@@ -74,9 +71,9 @@
   --text-5xl: 2.5rem;                     /* login page h1 */
 
   /* Borders & Radius */
-  --radius-sm: 4px;                       /* inputs, buttons */
-  --radius-md: 8px;                       /* cards, archived items */
-  --radius-lg: 10px;                      /* images, modals, wish cards */
+  --radius-sm: 8px;                       /* inputs, buttons */
+  --radius-md: 10px;                       /* cards, archived items */
+  --radius-lg: 14px;                      /* images, modals, wish cards */
   --radius-pill: 50px;                    /* badges, labels */
   --border-color: var(--color-gray-400);
 
@@ -92,6 +89,8 @@
 
   /* Layout */
   --max-width: 1200px;
+  --content-header-height: 48px;           /* desktop */
+  --control-height: 40px;                  /* buttons, selects, inputs, filters */
 
   /* Focus ring (shared by buttons, links, pills) */
   --focus-ring: 2px solid var(--color-accent);
@@ -143,19 +142,31 @@ h1 {
   font-size: var(--text-4xl);
 }
 
-select, input, textarea, button, .linkbutton {
+select, input, textarea, button {
   padding: 0.5rem 0.63rem;
   display: block;
   border: 1px solid var(--color-gray-300);
   border-radius: var(--radius-sm);
   resize: none;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
+  color: inherit;
 
   &:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 1px;
   }
+}
+
+/* Same height and look as .btn. :where() lets classes override it. */
+:where(select, input:not([type="checkbox"], [type="radio"])) {
+  min-height: var(--control-height);
+  background-color: var(--color-white);
+}
+
+select {
+  padding-block: 0;
+  border-color: var(--color-gray-400);
 }
 
 
@@ -222,35 +233,84 @@ header {
   display: none;
   place-self: stretch;
   grid-area: sidebar-nav;
-  padding-inline: 1.25em;
+  padding-inline: var(--space-4);
   padding-block-end: var(--space-3);
+}
 
-  & button {
-    max-width: 80%;
+.nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-5);
+
+  & .btn {
+    width: 100%;
+  }
+}
+
+.nav-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: var(--space-5) var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-gray-700);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+
+  & > i, & > svg {
+    width: 1.25em;
+    text-align: center;
+    color: var(--color-gray-700);
   }
 
-  & > ul > li:not(:last-child) {
-    padding-block-end: 3px;
+  &:hover {
+    background-color: var(--color-gray-200);
   }
 
-  & h4 {
-    padding-block-start: var(--space-3);
-    padding-block-end: 3px;
-  }
+  &[aria-current="page"] {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+    font-weight: 500;
 
-  & a:hover {
-    color: var(--color-accent);
+    & > i, & > svg {
+      color: inherit;
+    }
   }
+}
+
+.nav-link-meta {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-gray-700);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .nav-add-wish-button {
   display: none;
-  align-items: center;
-  gap: var(--space-3);
-
-  & label {
-    cursor: pointer;
-  }
 }
 
 .order-by {
@@ -261,14 +321,6 @@ header {
   & i {
     color: var(--color-gray-500);
     font-size: 0.9em;
-  }
-
-  & .fa-layers-text {
-    font-weight: 900;
-    color: var(--color-gray-500);
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    font-size: 0.5em;
   }
 }
 
@@ -283,9 +335,9 @@ main {
 #content-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
-  margin-block-end: 1.6rem;
+  margin-block-end: var(--space-4);
 
   & h1 {
     margin-inline-end: auto;
@@ -406,13 +458,22 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 }
 
 
-/* --- Components: Buttons --- */
+/* --- Components: Buttons (see DESIGN.md) --- */
 
 .btn {
-  border: none;
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
   transition: background-color var(--transition-fast);
 
   &:focus-visible {
@@ -424,39 +485,43 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 .btn-primary {
   background-color: var(--color-primary);
   color: var(--color-white);
-  padding: var(--space-3) var(--space-4);
-  text-align: center;
-  font-size: var(--text-base);
-  margin-block: 6px;
-  white-space: nowrap;
 
   &:hover {
     background-color: var(--color-primary-hover);
   }
 }
 
-.btn-accent {
-  background-color: var(--color-accent);
-  color: var(--color-white);
-
-  &:hover {
-    background-color: var(--color-accent-hover);
-  }
-}
-
 .btn-secondary {
-  background-color: var(--color-gray-200);
+  background-color: var(--color-white);
   color: var(--color-gray-900);
-  border: 1px solid var(--color-gray-400);
+  border-color: var(--color-gray-400);
 
   &:hover {
-    background-color: var(--color-gray-300);
+    background-color: var(--color-gray-200);
   }
 }
 
+.btn-danger {
+  background-color: var(--color-white);
+  color: var(--color-error-text);
+  border-color: var(--color-error-text);
+
+  &:hover {
+    background-color: var(--color-error-bg);
+  }
+}
+
+/* Only for table rows */
 .btn-sm {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* A button with only an icon. Needs aria-label. */
+.btn-icon {
+  width: var(--control-height);
+  padding-inline: 0;
 }
 
 
@@ -563,33 +628,39 @@ input.chk-btn {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block-end: 1.2rem;
+  margin-block-end: var(--space-4);
 }
 
-.list-filter-pill {
-  background: none;
-  border: 2px solid var(--color-gray-300);
-  border-radius: 20px;
-  padding: var(--space-1) 14px;
-  font-size: 0.9em;
+/* Looks like .btn-secondary, and like the current page in the menu when active */
+.list-filter-pill, .template-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-gray-400);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white);
+  font-size: var(--text-base);
+  white-space: nowrap;
   cursor: pointer;
-  font-family: inherit;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 
-  &:hover:not(.active) {
-    border-color: var(--color-gray-500);
-  }
-
-  &.active {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary);
-    color: var(--color-white);
+  &:hover {
+    background-color: var(--color-gray-200);
   }
 
   &:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
   }
+}
+
+.list-filter-pill.active,
+.template-radio:checked + .template-pill,
+.btn[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 
@@ -623,7 +694,7 @@ input.chk-btn {
   display: flex;
   flex: 1 1 0px;
   flex-direction: column;
-  gap: 25px;
+  gap: var(--space-4);
   padding-block-end: 55px;
   min-width: 0;
 }
@@ -633,31 +704,107 @@ input.chk-btn {
   flex-direction: column;
   position: relative;
   cursor: zoom-in;
-  padding: 6px;
+  padding: var(--space-2);
   border-radius: var(--radius-lg);
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast);
 
   & > * {
     margin: 0;
   }
 
-  & ul, & p, & h3 {
+  & ul, & p, & h3, & a.wish-item-meta {
     padding-inline-start: 5px;
   }
 
   &:hover {
-    background-color: var(--color-gray-200);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
   }
 
   & img {
     width: 100%;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     margin-block-end: 5px;
   }
 
   & .co-wisher-list, .wish-item-meta {
     color: var(--color-gray-700);
+  }
+}
+
+.wish-select {
+  display: none;
+}
+
+.selecting-wishes {
+  & .wish-item {
+    cursor: pointer;
+  }
+
+  & .wish-icons {
+    display: none;
+  }
+
+  & .wish-select {
+    display: block;
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    width: 24px;
+    height: 24px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+}
+
+.wish-item--selected {
+  outline: 3px solid var(--color-primary);
+}
+
+.selection-bar, .toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-lg);
+}
+
+.selection-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+
+  &[hidden] {
+    display: none;
+  }
+
+  & select {
+    width: auto;
+    max-width: 12em;
+    margin: 0;
+  }
+
+  & :disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.toast {
+  z-index: 20;
+
+  & img {
+    width: 48px;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -677,23 +824,6 @@ body.hide-claimed-icons .wish-item--claimed {
   opacity: 1;
 }
 
-.toggle-claimed-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.3em;
-  color: var(--color-claim);
-  padding: 0 var(--space-1);
-
-  &:hover {
-    color: var(--color-claim-hover);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-}
 
 .co-wisher-list {
   & a {
@@ -847,16 +977,6 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
-.webauth-button {
-  font-size: var(--text-lg);
-  color: var(--color-accent-dark);
-  margin: 0;
-
-  & i {
-    font-size: var(--text-lg);
-  }
-}
-
 
 /* --- Page: Dashboard --- */
 
@@ -883,9 +1003,11 @@ body.hide-claimed-icons .wish-item--claimed {
 .dashboard-element {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-gray-400);
-  border-radius: 5px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
 
   & > * {
     border-bottom: inherit;
@@ -912,25 +1034,19 @@ body.hide-claimed-icons .wish-item--claimed {
     }
 
     & div:last-child {
-      background-color: var(--color-gray-200);
       flex-grow: 1;
       flex-basis: 0;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-top-right-radius: 5px;
-      border-bottom-right-radius: 5px;
     }
 
     & div {
       padding: 2rem;
     }
 
-    & button, & a.linkbutton {
+    & .btn {
       margin: auto;
-      padding: 0.5rem 1rem;
-      background-color: var(--color-accent);
-      color: var(--color-white);
     }
   }
 
@@ -987,10 +1103,6 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
-.dashboard-element-description {
-  border-inline-end: 1px solid var(--color-gray-400);
-}
-
 
 /* --- Page: Profile --- */
 
@@ -1006,7 +1118,6 @@ body.hide-claimed-icons .wish-item--claimed {
 
   & .btn {
     align-self: flex-start;
-    padding: 0.5rem 1rem;
   }
 }
 
@@ -1086,22 +1197,14 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
+.dashboard-element > form > .dashboard-element-description {
+  padding: var(--space-4) 2rem;
+}
+
 .admin-filter-buttons {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-
-  & a {
-    padding: 0.4rem 0.8rem;
-    border-radius: var(--radius-sm);
-    text-decoration: none;
-    transition: background-color var(--transition-fast);
-
-    &:focus-visible {
-      outline: var(--focus-ring);
-      outline-offset: var(--focus-ring-offset);
-    }
-  }
 }
 
 .admin-actions {
@@ -1224,9 +1327,9 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
-.claim-status-select {
+.wish-item .claim-status-select {
+  width: 100%;
   margin-block-start: var(--space-2);
-  max-width: 180px;
 }
 
 .reuse-list-modal {
@@ -1288,14 +1391,14 @@ body.hide-claimed-icons .wish-item--claimed {
 }
 
 .form-error-text {
-  color: var(--color-primary);
+  color: var(--color-error-text);
   margin-block-start: var(--space-2);
   font-size: var(--text-sm);
 }
 
 .form-hint-text {
   font-size: var(--text-sm);
-  color: var(--color-gray-500);
+  color: var(--color-gray-700);
   margin: 0 0 0.75rem 0;
 }
 
@@ -1318,6 +1421,15 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Mobile Navigation --- */
 
 @media only screen and (max-width: 979px) {
+  /* Above the footer */
+  .selection-bar, .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-element > div:first-child div {
+    padding: var(--space-4);
+  }
+
   .container.nav-open {
     height: 100vh;
     height: 100dvh;
@@ -1349,12 +1461,19 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Media Queries — Desktop (>=980px) --- */
 
 @media only screen and (min-width: 980px) {
+  /* The menu starts level with the content below the page header */
   .sidebar-nav {
     display: block;
+    margin-block-start: calc(var(--content-header-height) + var(--space-4));
+  }
+
+  #content-header {
+    min-height: var(--content-header-height);
   }
 
   .container {
-    grid-template-columns: 1fr 2fr 2fr;
+    grid-template-columns: 260px 1fr 1fr;
+    column-gap: var(--space-5);
     grid-template-areas:
       "logo           .       header-nav"
       "sidebar-nav    main    main"
@@ -1373,7 +1492,7 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 
   .nav-add-wish-button {
-    display: flex;
+    display: block;
   }
 
   header {
@@ -1397,8 +1516,8 @@ body.hide-claimed-icons .wish-item--claimed {
     }
   }
 
-  .sidebar-nav {
-    margin-block-start: 40px;
+  .site-logo {
+    max-width: 180px;
   }
 
   footer {

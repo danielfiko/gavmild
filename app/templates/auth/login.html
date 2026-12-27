@@ -34,7 +34,7 @@
                     {{ form.remember_me }}
                     {{ form.remember_me.label }}
                 </div>
-                {{ form.submit }}
+                {{ form.submit(class="btn btn-primary") }}
             </form>
             {% with messages = get_flashed_messages() %}
                 {% if messages %}
@@ -47,7 +47,7 @@
             {% endwith %}
         <div class="webauthn-login">
             <p>eller logg inn med </p>
-            <button id="webauth-authenticate"  class="webauth-button">WebAuthn <i class="fa-solid fa-shield-halved"></i></button>
+            <button id="webauth-authenticate"  class="btn btn-secondary">WebAuthn <i class="fa-solid fa-shield-halved"></i></button>
         </div>
         <p id="success"></p>
         <p id="error"></p>

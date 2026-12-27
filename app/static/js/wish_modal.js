@@ -25,7 +25,7 @@ if ($(".modal .co-wisher-list li:first").length) {
         $('label[for="co_wisher"]').css("visibility", "visible");
 }
 
-$(".delete-wish").click( function(){deleteWish(this.id)} )
+$(".delete-wish").click( function(){deleteWish($(this).data("wish-id"))} )
 $(".icon-dead-link").click( function(){ reportDeadLink(this.id) });
 
 $("#admin-generate-image-btn").on("click", function() {
@@ -122,12 +122,8 @@ function get_prisjakt_details() {
 }
 
 function deleteWish(id) {
-    loadModal("/api/delete").then(function() {
-        $("#confirm-btn").one("click", function() {
-            loadModal("/api/delete/" + id, "DELETE").then(function() {
-                requestWishes();
-            });
-        });
+    deleteWishes([id]).done(function() {
+        $("#modal .close-modal-btn").first().trigger("click");
     });
 }
 
@@ -168,8 +164,7 @@ function animateWishAdded(title, img) {
     $modal.append('<p>lagt til din ønskeliste</p>');
     $(".modal-left img").attr("src", img)
     $(".modal-left p").css("padding-bottom", "30px");
-    $modal.append('<button class="modal-btn-close-msg close-modal-btn">Lukk</button>');
-    //$(".modal-btn-close-msg").click(function() {hideModalAndUpdateUrl()});
+    $modal.append('<button class="btn btn-secondary close-modal-btn">Lukk</button>');
 }
 
 function addWishUser() {

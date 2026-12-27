@@ -46,7 +46,7 @@
                     {% if tg.user %}
                     <form method="POST" action="{{ url_for('admin.telegram_unlink', telegram_id=tg.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-primary btn-sm">Koble fra</button>
+                        <button type="submit" class="btn btn-danger btn-sm">Koble fra</button>
                     </form>
                     {% endif %}
                 </td>

@@ -149,7 +149,7 @@ function deleteCredential(entry_id, clicked, parent) {
         })
 }
 
-function createAlertModal(message, title, img, img_alt, confirm=false, close_all=false) {
+function createAlertModal(message, title, img, img_alt, confirm=false, close_all=false, confirm_text='Send', danger=false) {
     // Create a new div element with the specified classes
     var confirmActionDiv = $('<div>').addClass('confirm-action content');
 
@@ -173,12 +173,12 @@ function createAlertModal(message, title, img, img_alt, confirm=false, close_all
 
     // Check the 'buttons' variable and add appropriate buttons
     if (confirm) {
-        var sendButton = $('<button>').addClass('button send').text('Send');
-        var cancelButton = $('<button>').addClass('button cancel').attr("id", "close-button").text('Avbryt');
+        var sendButton = $('<button>').addClass('button send btn').addClass(danger ? 'btn-danger' : 'btn-primary').text(confirm_text);
+        var cancelButton = $('<button>').addClass('button cancel btn btn-secondary').attr("id", "close-button").text('Avbryt');
         actionsDiv.append(sendButton, cancelButton);
     } else {
         var closeButton = $('<button>')
-            .addClass('button cancel')
+            .addClass('button cancel btn btn-secondary')
             .attr("id", "close-button")
             .text('Lukk');
         if (close_all) {
@@ -202,7 +202,7 @@ function showAlertModal(options) {
     var close_all = options.close_all;
     var send_callback = options.send_callback;
     var confirm = !!options.send_callback;
-    createAlertModal(message, title, img, img_alt, confirm, close_all);
+    createAlertModal(message, title, img, img_alt, confirm, close_all, options.confirm_text, options.danger);
     $("#modal-confirm").css("display", "flex");
     if (confirm) {
         $(".button.send").on("click", send_callback);
@@ -214,6 +214,27 @@ function showAlertModal(options) {
         if (event.target === confirmModal || event.target === cancelButton) {
             removeAlertModal()
         }})
+}
+
+// Show a short message at the bottom of the page. options: img, action_text, action.
+function showToast(message, options = {}) {
+    $(".toast").remove();
+    var $toast = $('<div class="toast" role="status">');
+    if (options.img) {
+        $toast.append($('<img alt="">').attr("src", options.img));
+    }
+    $toast.append($("<span>").text(message));
+    if (options.action) {
+        $('<button type="button" class="btn btn-secondary">')
+            .text(options.action_text)
+            .on("click", function() {
+                $toast.remove();
+                options.action();
+            })
+            .appendTo($toast);
+    }
+    $toast.appendTo("body");
+    setTimeout(function() { $toast.remove(); }, options.action ? 10000 : 4000);
 }
 
 function removeAlertModal() {

@@ -192,63 +192,76 @@ def update():
     return "Noe gikk galt med oppdatering av ønske", 400
 
 
-@api_bp.get("/delete")
-@api_login_required
-def delete_prompt():
-    return render_template(
-        "/wishlist/modal/action_confirmation.html",
-        title="Slette ønske?",
-        message="Dette vil slette ønsket ditt for godt",
-        buttons="confirm",
-    )
+def _own_wishes_from_request() -> list[Wish]:
+    """Return the wishes in the payload's wish_ids. Aborts unless the user owns all."""
+    wish_ids = (request.get_json(silent=True) or {}).get("wish_ids")
+    if (
+        not isinstance(wish_ids, list)
+        or not wish_ids
+        or not all(type(wish_id) is int for wish_id in wish_ids)
+    ):
+        abort(400)
+
+    wishes = list(db.session.scalars(db.select(Wish).where(Wish.id.in_(wish_ids))))
+    if len(wishes) != len(set(wish_ids)):
+        abort(404)
+    if any(wish.user_id != current_user.id for wish in wishes):
+        abort(403)
+    return wishes
 
 
-@api_bp.delete("/delete/<int:wish_id>")
-@api_login_required
-def delete(wish_id):
-    wish = None
-    if wish_id:
-        wish = db.session.get(Wish, int(wish_id))
-
-    if not wish:
-        return render_template(
-            "/wishlist/modal/action_confirmation.html",
-            title="Oisann",
-            message="Det oppstod en feil, prøv igjen kanskje?",
-            buttons="close",
-        )
-
-    if wish.user_id != current_user.id:
-        return render_template(
-            "/wishlist/modal/action_confirmation.html",
-            title="Oisann",
-            message="Du har ikke rettigheter til å slette dette ønsket.",
-            buttons="close",
-        )
-
-    wish.deleted_at = datetime.now(timezone.utc)
+def _commit_wishes(wishes: list[Wish]) -> Response | tuple[Response, int]:
     try:
         db.session.commit()
-        return render_template(
-            "/wishlist/modal/action_confirmation.html",
-            img=url_for(
-                "static",
-                filename="img/great-success/very-nice-great-success.jpg",
-            ),
-            img_alt="Borat saying 'VERY NICE - GREAT SUCCESS'",
-            buttons="close",
-            close_all=True,
-        )
-
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         db.session.rollback()
-        logging.error(f"Error deleting wish: {e}")
-        return render_template(
-            "/wishlist/modal/action_confirmation.html",
-            title="Oisann",
-            message="Kunne ikke slette ønsket akkurat nå. Prøv igjen senere.",
-            buttons="close",
-        )
+        logging.exception("Error updating %d wishes.", len(wishes))
+        return jsonify({"error": "Det oppstod en feil. Prøv igjen."}), 500
+    return jsonify({"success": True})
+
+
+@api_bp.post("/wishes/delete")
+@api_login_required
+def delete_wishes() -> Response | tuple[Response, int]:
+    wishes = _own_wishes_from_request()
+    for wish in wishes:
+        if wish.deleted_at is None:
+            wish.deleted_at = datetime.now(timezone.utc)
+    return _commit_wishes(wishes=wishes)
+
+
+@api_bp.post("/wishes/restore")
+@api_login_required
+def restore_wishes() -> Response | tuple[Response, int]:
+    """Undo delete_wishes. Claims were never removed, so they are back as well."""
+    wishes = _own_wishes_from_request()
+    for wish in wishes:
+        wish.deleted_at = None
+    return _commit_wishes(wishes=wishes)
+
+
+@api_bp.post("/wishes/move")
+@api_login_required
+def move_wishes() -> Response | tuple[Response, int]:
+    """Move wishes to one of the user's active lists. Claims follow the wishes."""
+    wishes = _own_wishes_from_request()
+    if any(wish.deleted_at is not None for wish in wishes):
+        abort(404)
+
+    destination_list_id = request.get_json().get("destination_list_id")
+    if type(destination_list_id) is not int:
+        abort(400)
+    destination = db.session.get(WishList, destination_list_id)
+    if destination is None:
+        abort(404)
+    if destination.user_id != current_user.id:
+        abort(403)
+    if destination.archived_at is not None:
+        return jsonify({"error": "Kan ikke flytte til en arkivert liste."}), 400
+
+    for wish in wishes:
+        wish.list_id = destination.id
+    return _commit_wishes(wishes=wishes)
 
 
 @api_bp.post("/claim")
@@ -540,6 +553,7 @@ def wishes_to_json(wishes):
         wishes_json_string.append(
             {
                 "id": whs.id,
+                "own": whs.user_id == current_user.id,
                 "claimed": True
                 if whs.claims and whs.user_id != current_user.id and show_claims
                 else False,
