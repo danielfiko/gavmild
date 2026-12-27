@@ -307,6 +307,19 @@ header {
   color: var(--color-primary);
   font-size: var(--text-sm);
   font-weight: 500;
+
+  & img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+}
+
+.avatar-lg {
+  width: 96px;
+  height: 96px;
+  font-size: var(--text-4xl);
 }
 
 .nav-add-wish-button {
@@ -1146,6 +1159,52 @@ body.hide-claimed-icons .wish-item--claimed {
 .profile-field-errors {
   font-size: var(--text-sm);
   color: var(--color-error-text);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.profile-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.profile-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+#picture-form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.picture-cropper {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+
+  & img {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* The round frame shows what the picture will look like */
+  & .cropper-view-box, & .cropper-face {
+    border-radius: 50%;
+  }
+
+  & .cropper-view-box {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-white);
+  }
 }
 
 

@@ -1,6 +1,7 @@
 import datetime
 import random
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileRequired, FileSize
 from markupsafe import Markup
 from wtforms import (
     StringField,
@@ -137,6 +138,20 @@ class ProfileForm(FlaskForm):
             return
         if not datetime.date(1900, 1, 1) <= field.data <= datetime.date.today():
             raise ValidationError("Fødselsdato må være mellom 1. januar 1900 og i dag.")
+
+
+class ProfilePictureForm(FlaskForm):
+    picture = FileField(
+        "Nytt profilbilde",
+        validators=[
+            FileRequired(message="Velg et bilde først."),
+            FileSize(
+                max_size=10 * 1024 * 1024, message="Bildet kan ikke være over 10 MB."
+            ),
+        ],
+        render_kw={"accept": "image/*"},
+    )
+    submit = SubmitField("Lagre bildet")
 
 
 class ProfilePasswordForm(FlaskForm):

@@ -1,3 +1,4 @@
+{% from "layouts/avatar.html" import avatar %}
 {% macro nav_link(url, icon, label) %}
 <li>
     <a href="{{ url }}" class="nav-link"{% if request.path == url %} aria-current="page"{% endif %}>
@@ -5,11 +6,11 @@
     </a>
 </li>
 {% endmacro %}
-{% macro person_link(id, first_name, meta=None) %}
+{% macro person_link(id, first_name, picture_url, meta=None) %}
 {% set url = url_for('wishlist.user', user_id=id) %}
 <li>
     <a href="{{ url }}" class="nav-link"{% if request.path == url and not meta and id != current_user.id %} aria-current="page"{% endif %}>
-        <span class="avatar" aria-hidden="true">{{ first_name[:1] }}</span>{{ first_name }}
+        {{ avatar(first_name, picture_url) }}{{ first_name }}
         {% if meta %}<span class="nav-link-meta">{{ meta }}</span>{% endif %}
     </a>
 </li>
@@ -34,7 +35,7 @@
 <h4 class="nav-heading">Kommende bursdager</h4>
 <ul class="list-no-style">
     {% for user in birthdays %}
-    {{ person_link(user.id, user.first_name, user.birthday) }}
+    {{ person_link(user.id, user.first_name, user.profile_picture_url, user.birthday) }}
     {% endfor %}
 </ul>
 {% endif %}
@@ -48,6 +49,6 @@
 </h4>
 <ul class="list-no-style users">
     {% for user in users %}
-    {{ person_link(user.id, user.first_name) }}
+    {{ person_link(user.id, user.first_name, user.profile_picture_url) }}
     {% endfor %}
 </ul>

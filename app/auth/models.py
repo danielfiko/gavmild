@@ -1,7 +1,8 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Dict, List
 
-from flask import current_app
+from flask import current_app, url_for
 from flask_login import UserMixin
 from sqlalchemy import ForeignKey, desc, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -49,6 +50,10 @@ class User(db.Model, UserMixin):
         back_populates="user"
     )
     logins: Mapped[List["UserLogin"]] = relationship(back_populates="user")
+    # Joined, because the menu shows the picture of every user on every page
+    profile_picture: Mapped["ProfilePicture | None"] = relationship(
+        back_populates="user", lazy="joined", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<User id={self.id} username={self.username!r}>"
@@ -58,6 +63,17 @@ class User(db.Model, UserMixin):
 
     def get_first_name(self):
         return self.first_name
+
+    @property
+    def profile_picture_url(self) -> str | None:
+        """Address of the user's picture, or None if the initial should be shown."""
+        if self.profile_picture is None:
+            return None
+        return url_for(
+            "auth.profile_picture",
+            user_id=self.id,
+            v=self.profile_picture.version,
+        )
 
     @classmethod
     def create(
@@ -79,7 +95,7 @@ class User(db.Model, UserMixin):
         return user
 
     @staticmethod
-    def upcoming_birthdays() -> List[Dict[str, str | int]]:
+    def upcoming_birthdays() -> List[Dict[str, str | int | None]]:
         month_mappings = ABBREVIATED_NORWEGIAN_MONTHS
         start = datetime.now(timezone.utc)
         end = start + timedelta(days=60)
@@ -126,6 +142,7 @@ class User(db.Model, UserMixin):
                 {
                     "id": user.id,
                     "first_name": user.first_name,
+                    "profile_picture_url": user.profile_picture_url,
                     "birthday": f"{user.date_of_birth.day}. {month_mappings[user.date_of_birth.month]}",
                 }
             ]
@@ -134,6 +151,7 @@ class User(db.Model, UserMixin):
                 {
                     "id": u[0].id,
                     "first_name": u[0].first_name,
+                    "profile_picture_url": u[0].profile_picture_url,
                     "birthday": f"{u[0].date_of_birth.day}. {month_mappings[u[0].date_of_birth.month]}",
                 }
                 for u in user_birthdays
@@ -154,6 +172,27 @@ class User(db.Model, UserMixin):
         user_agent = parse(result.user_agent)
         operating_system = user_agent.os.family
         return result.login_time, operating_system
+
+
+class ProfilePicture(db.Model):
+    user_id: Mapped[int] = mapped_column(
+        db.Integer, ForeignKey("user.id", ondelete="CASCADE"), primary_key=True
+    )
+    # The length gives MEDIUMBLOB in MariaDB. Deferred, so that listing users
+    # does not load the image data.
+    image: Mapped[bytes] = mapped_column(db.LargeBinary(length=2**20), deferred=True)
+    # Part of the address, so browsers fetch the image again when it is replaced
+    version: Mapped[str] = mapped_column(db.String(16), nullable=False)
+
+    # Relationships
+    user: Mapped["User"] = relationship(back_populates="profile_picture")
+
+    def __repr__(self) -> str:
+        return f"<ProfilePicture user_id={self.user_id}>"
+
+    def set_image(self, image: bytes) -> None:
+        self.image = image
+        self.version = secrets.token_urlsafe(8)
 
 
 class UserPreferences(db.Model):
