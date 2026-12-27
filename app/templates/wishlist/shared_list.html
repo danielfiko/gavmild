@@ -11,8 +11,8 @@
     <p class="message-box message-box-info">Slik ser gjestene listen din. De ser også hva som er tatt, men det viser vi ikke til deg.</p>
     {% else %}
     <p class="shared-list-intro">
-        Ta et ønske hvis du vil gi det bort, så unngår dere å kjøpe det samme.
-        Du trenger ingen konto. {{ owner_name }} får ikke vite hva som er tatt.
+        Vil du gi noe av dette? Trykk «Ta ønsket», så ser de andre at det er tatt.
+        {{ owner_name }} får ikke vite det, og du trenger ingen konto.
     </p>
     {% endif %}
     {% for category, message in get_flashed_messages(with_categories=true) %}
@@ -20,7 +20,7 @@
     {% endfor %}
     <div class="shared-wishes">
         {% for wish in wishes %}
-        <article id="onske-{{ wish.id }}" class="shared-wish{% if wish.claimed and not wish.claimed_by_guest %} shared-wish--claimed{% endif %}">
+        <article id="onske-{{ wish.id }}" class="shared-wish{% if wish.deleted or (wish.claimed and not wish.claimed_by_guest) %} shared-wish--claimed{% endif %}">
             <img src="{{ wish.img_url }}" alt="" loading="lazy">
             <h2>{{ wish.title }}</h2>
             {% if wish.desired %}
@@ -36,7 +36,12 @@
             <a href="{{ wish.url }}" class="link-accent" target="_blank" rel="noopener noreferrer">Se hos {{ wish.domain }}</a>
             {% endif %}
             {% if wish.claimed_by_guest %}
+            {% if wish.deleted %}
+            <span class="label label-red">Slettet</span>
+            <strong>Du har tatt dette, men {{ owner_name }} har slettet det fra listen.</strong>
+            {% else %}
             <span class="label label-green">Du har tatt dette ønsket</span>
+            {% endif %}
             <form action="{{ url_for('shared.unclaim', token=token, wish_id=wish.id) }}" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-secondary">Ikke ta ønsket</button>

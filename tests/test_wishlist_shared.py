@@ -188,3 +188,23 @@ def test_guest_cannot_claim_a_wish_a_user_has_claimed(
     db.session.commit()
     assert "allerede tatt" in _post(client=client, wish=shared_wish).text
     assert db.session.get(GuestClaim, shared_wish.id) is None
+
+
+def test_only_the_guest_who_claimed_sees_a_deleted_wish(
+    app: Flask, client: FlaskClient, logged_in_client: FlaskClient, shared_wish: Wish
+) -> None:
+    _post(client=client, wish=shared_wish)
+    shared_wish.deleted_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    page = client.get(f"/delt/{TOKEN}").text
+    assert shared_wish.title in page
+    assert "har slettet det fra listen" in page
+    # The owner may have used the same browser as a guest while testing
+    guest_cookie = client.get_cookie("gavmild_guest", path="/delt")
+    logged_in_client.set_cookie("gavmild_guest", guest_cookie.value, path="/delt")
+    for other in (app.test_client(), logged_in_client):
+        assert shared_wish.title not in other.get(f"/delt/{TOKEN}").text
+
+    page = _post(client=client, wish=shared_wish, action="unclaim").text
+    assert shared_wish.title not in page
