@@ -149,7 +149,7 @@ function deleteCredential(entry_id, clicked, parent) {
         })
 }
 
-function createAlertModal(message, title, img, img_alt, confirm=false, close_all=false, confirm_text='Send', danger=false) {
+function createAlertModal(message, title, img, img_alt, confirm=false, close_all=false) {
     // Create a new div element with the specified classes
     var confirmActionDiv = $('<div>').addClass('confirm-action content');
 
@@ -173,12 +173,12 @@ function createAlertModal(message, title, img, img_alt, confirm=false, close_all
 
     // Check the 'buttons' variable and add appropriate buttons
     if (confirm) {
-        var sendButton = $('<button>').addClass('button send btn').addClass(danger ? 'btn-danger' : 'btn-primary').text(confirm_text);
-        var cancelButton = $('<button>').addClass('button cancel btn btn-secondary').attr("id", "close-button").text('Avbryt');
+        var sendButton = $('<button>').addClass('button send').text('Send');
+        var cancelButton = $('<button>').addClass('button cancel').attr("id", "close-button").text('Avbryt');
         actionsDiv.append(sendButton, cancelButton);
     } else {
         var closeButton = $('<button>')
-            .addClass('button cancel btn btn-secondary')
+            .addClass('button cancel')
             .attr("id", "close-button")
             .text('Lukk');
         if (close_all) {
@@ -202,7 +202,7 @@ function showAlertModal(options) {
     var close_all = options.close_all;
     var send_callback = options.send_callback;
     var confirm = !!options.send_callback;
-    createAlertModal(message, title, img, img_alt, confirm, close_all, options.confirm_text, options.danger);
+    createAlertModal(message, title, img, img_alt, confirm, close_all);
     $("#modal-confirm").css("display", "flex");
     if (confirm) {
         $(".button.send").on("click", send_callback);

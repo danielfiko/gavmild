@@ -18,11 +18,11 @@
   {% endif %}
   <div class="actions">
     {% if buttons == "confirm" %}
-      <button id="confirm-btn" class="button send btn {{ 'btn-danger' if danger else 'btn-primary' }}">{{ confirm_text }}</button>
-      <button class="button abort close-modal-btn btn btn-secondary">Avbryt</button>
+      <button id="confirm-btn" class="button send">Send</button>
+      <button class="button abort close-modal-btn">Avbryt</button>
     {% endif %}
     {% if buttons == "close" %}
-    <button class="button abort close-modal-btn btn btn-secondary">Lukk</button>
+    <button class="button abort close-modal-btn">Lukk</button>
   {% endif %}
   </div>
 </div>

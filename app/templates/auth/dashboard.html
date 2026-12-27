@@ -37,7 +37,7 @@
             {{ render_field(profile_form.last_name) }}
             {{ render_field(profile_form.email, "Du bruker e-posten når du logger inn.") }}
             {{ render_field(profile_form.date_of_birth, "Bursdagslister du allerede har laget, beholder datoen sin.") }}
-            {{ profile_form.submit(id="profile-submit", class="btn btn-primary") }}
+            {{ profile_form.submit(id="profile-submit", class="btn btn-accent") }}
         </form>
     </section>
 
@@ -48,7 +48,7 @@
             {{ render_field(password_form.current_password) }}
             {{ render_field(password_form.new_password, "Minst 8 tegn.") }}
             {{ render_field(password_form.confirm_password) }}
-            {{ password_form.submit(id="password-submit", class="btn btn-primary") }}
+            {{ password_form.submit(id="password-submit", class="btn btn-accent") }}
         </form>
     </section>
 
@@ -63,7 +63,7 @@
                 {% endif %}
             </div>
             <div>
-                <button id="add-new-key" class="btn btn-secondary">Legg til</button>
+                <button id="add-new-key" class="btn btn-accent">Legg til</button>
             </div>
         </div>
         {% if credentials %}
@@ -104,10 +104,10 @@
                 {% if telegram_connected %}
                 <form method="POST" action="{{ url_for('telegram_bot.disconnect') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-danger">Fjern tilkobling</button>
+                    <button type="submit">Fjern tilkobling</button>
                 </form>
                 {% elif telegram_bot_url %}
-                <a href="{{ telegram_bot_url }}" target="_blank" class="btn btn-secondary">Koble til</a>
+                <a href="{{ telegram_bot_url }}" target="_blank" class="linkbutton">Koble til</a>
                 {% endif %}
             </div>
         </div>

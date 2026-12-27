@@ -20,9 +20,9 @@
         </div>
         <div>
             <div class="admin-filter-buttons">
-                <a href="{{ url_for('admin.suggestions', filter='open') }}" class="list-filter-pill{{ ' active' if active_filter == 'open' }}">Åpne</a>
-                <a href="{{ url_for('admin.suggestions', filter='solved') }}" class="list-filter-pill{{ ' active' if active_filter == 'solved' }}">Løste</a>
-                <a href="{{ url_for('admin.suggestions', filter='all') }}" class="list-filter-pill{{ ' active' if active_filter == 'all' }}">Alle</a>
+                <a href="{{ url_for('admin.suggestions', filter='open') }}" class="{{ 'btn btn-accent' if active_filter == 'open' else '' }}">Åpne</a>
+                <a href="{{ url_for('admin.suggestions', filter='solved') }}" class="{{ 'btn btn-accent' if active_filter == 'solved' else '' }}">Løste</a>
+                <a href="{{ url_for('admin.suggestions', filter='all') }}" class="{{ 'btn btn-accent' if active_filter == 'all' else '' }}">Alle</a>
             </div>
         </div>
     </div>
@@ -58,11 +58,11 @@
                     <div class="admin-actions">
                         <form method="POST" action="{{ url_for('admin.suggestion_solve', suggestion_id=s.id, filter=active_filter) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-secondary btn-sm">Løs</button>
+                            <button type="submit" class="btn btn-accent btn-sm">Løs</button>
                         </form>
                         <form method="POST" action="{{ url_for('admin.suggestion_delete', suggestion_id=s.id, filter=active_filter) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-danger btn-sm">Slett</button>
+                            <button type="submit" class="btn btn-primary btn-sm">Slett</button>
                         </form>
                     </div>
                     {% endif %}

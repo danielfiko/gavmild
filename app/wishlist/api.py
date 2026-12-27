@@ -200,8 +200,6 @@ def delete_prompt():
         title="Slette ønske?",
         message="Dette vil slette ønsket ditt for godt",
         buttons="confirm",
-        confirm_text="Slett ønsket",
-        danger=True,
     )
 
 
