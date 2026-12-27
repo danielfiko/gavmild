@@ -32,7 +32,11 @@ function order_users_by() {
         ul.empty()
         $.each(data, function (index, user) {
             var li = $('<li>');
-            var a = $('<a>').attr('href', user.path).text(user.first_name);
+            var avatar = $('<span class="avatar" aria-hidden="true">').text(user.first_name.charAt(0));
+            var a = $('<a class="nav-link">').attr('href', user.path).append(avatar, document.createTextNode(user.first_name));
+            if (user.path === location.pathname) {
+                a.attr('aria-current', 'page');
+            }
             li.append(a);
             ul.append(li);
         });

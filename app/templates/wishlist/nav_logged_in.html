@@ -1,34 +1,45 @@
-<div class="nav-add-wish-button">
-    <button id="new-wish-button" class="new-wish-button btn btn-primary">
-        Nytt ønske
-            <span> <!-- class="fa-stack small add-wish-icon" -->
-{#                <i class="fa-solid fa-gift fa-stack-2x"></i>#}
-                <i class="fa-solid fa-plus"></i> <!--fa-inverse fa-stack-1x cornered-lr-->
-            </span>
-    </button>
-</div>
-<div class="">
-    <button class="user-lists-button btn btn-secondary">
-        Mine lister
-    </button>
+{% macro nav_link(url, icon, label) %}
+<li>
+    <a href="{{ url }}" class="nav-link"{% if request.path == url %} aria-current="page"{% endif %}>
+        <i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ label }}
+    </a>
+</li>
+{% endmacro %}
+{% macro person_link(id, first_name, meta=None) %}
+{% set url = url_for('wishlist.user', user_id=id) %}
+<li>
+    <a href="{{ url }}" class="nav-link"{% if request.path == url and not meta %} aria-current="page"{% endif %}>
+        <span class="avatar" aria-hidden="true">{{ first_name[:1] }}</span>{{ first_name }}
+        {% if meta %}<span class="nav-link-meta">{{ meta }}</span>{% endif %}
+    </a>
+</li>
+{% endmacro %}
+<div class="nav-actions">
+    <div class="nav-add-wish-button">
+        <button id="new-wish-button" class="new-wish-button btn btn-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Nytt ønske
+        </button>
+    </div>
+    <button class="user-lists-button btn btn-secondary">Ny liste</button>
 </div>
 <ul class="list-no-style">
-    <li><a href="{{ url_for('wishlist.user', user_id=current_user.id) }}">Min ønskeliste</a></li>
-    <li><a href="{{ url_for('wishlist.archived_lists') }}">Arkiverte lister</a></li>
+    {{ nav_link(url_for('wishlist.index'), 'fa-house', 'Alle ønsker') }}
+    {{ nav_link(url_for('wishlist.user', user_id=current_user.id), 'fa-gift', 'Min ønskeliste') }}
     {% if current_user.preferences.show_claims %}
-    <li><a href="{{ url_for('wishlist.claimed') }}">Ønsker jeg har tatt</a></li>
+    {{ nav_link(url_for('wishlist.claimed'), 'fa-circle-check', 'Ønsker jeg har tatt') }}
     {% endif %}
+    {{ nav_link(url_for('wishlist.archived_lists'), 'fa-box-archive', 'Arkiverte lister') }}
 </ul>
 {% if birthdays %}
-<h4>Kommende bursdager</h4>
+<h4 class="nav-heading">Kommende bursdager</h4>
 <ul class="list-no-style">
     {% for user in birthdays %}
-        <li><a href="{{ url_for('wishlist.user', user_id=user.id) }}">{{ user.first_name }} ({{ user.birthday }})</a></li>
+    {{ person_link(user.id, user.first_name, user.birthday) }}
     {% endfor %}
 </ul>
 {% endif %}
-<h4>Personer
-        <span class="order-by toggle {{'hidden' if order_by != 'first_name'}}"  title="Sorter alfabetisk" data-order-by="first_name">
+<h4 class="nav-heading">Personer
+        <span class="order-by toggle {{'hidden' if order_by == 'birthday'}}"  title="Sorter alfabetisk" data-order-by="first_name">
             <i class="fa-solid fa-arrow-down-long"></i>
             <span class="fa-layers-text fa-inverse">AZ</span>
         </span>
@@ -38,6 +49,6 @@
 </h4>
 <ul class="list-no-style users">
     {% for user in users %}
-    <li><a href="{{ url_for('wishlist.user', user_id=user.id) }}">{{ user.first_name }}</a></li>
+    {{ person_link(user.id, user.first_name) }}
     {% endfor %}
 </ul>

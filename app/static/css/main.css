@@ -8,6 +8,7 @@
   /* Brand: Primary (burgundy red — main actions, footer, emphasis) */
   --color-primary: #9d4045;
   --color-primary-hover: #863539;
+  --color-primary-tint: #f6dfe0;           /* avatars */
   --color-primary-light: #fdf2f2;          /* light tint for selected radio cards */
 
   /* Brand: Accent (blue — links, secondary buttons, dashboard actions) */
@@ -74,9 +75,9 @@
   --text-5xl: 2.5rem;                     /* login page h1 */
 
   /* Borders & Radius */
-  --radius-sm: 4px;                       /* inputs, buttons */
-  --radius-md: 8px;                       /* cards, archived items */
-  --radius-lg: 10px;                      /* images, modals, wish cards */
+  --radius-sm: 8px;                       /* inputs, buttons */
+  --radius-md: 10px;                       /* cards, archived items */
+  --radius-lg: 14px;                      /* images, modals, wish cards */
   --radius-pill: 50px;                    /* badges, labels */
   --border-color: var(--color-gray-400);
 
@@ -222,36 +223,84 @@ header {
   display: none;
   place-self: stretch;
   grid-area: sidebar-nav;
-  padding-inline: 1.25em;
+  padding-inline: var(--space-4);
   padding-block-end: var(--space-3);
+}
 
-  & button {
-    max-width: 80%;
-    margin-block: 6px;
+.nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-5);
+
+  & .btn {
+    width: 100%;
+  }
+}
+
+.nav-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: var(--space-5) var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-gray-700);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+
+  & > i, & > svg {
+    width: 1.25em;
+    text-align: center;
+    color: var(--color-gray-700);
   }
 
-  & > ul > li:not(:last-child) {
-    padding-block-end: 3px;
+  &:hover {
+    background-color: var(--color-gray-200);
   }
 
-  & h4 {
-    padding-block-start: var(--space-3);
-    padding-block-end: 3px;
-  }
+  &[aria-current="page"] {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+    font-weight: 500;
 
-  & a:hover {
-    color: var(--color-accent);
+    & > i, & > svg {
+      color: inherit;
+    }
   }
+}
+
+.nav-link-meta {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-gray-700);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .nav-add-wish-button {
   display: none;
-  align-items: center;
-  gap: var(--space-3);
-
-  & label {
-    cursor: pointer;
-  }
 }
 
 .order-by {
@@ -625,7 +674,7 @@ input.chk-btn {
   display: flex;
   flex: 1 1 0px;
   flex-direction: column;
-  gap: 25px;
+  gap: var(--space-4);
   padding-block-end: 55px;
   min-width: 0;
 }
@@ -635,26 +684,27 @@ input.chk-btn {
   flex-direction: column;
   position: relative;
   cursor: zoom-in;
-  padding: 6px;
+  padding: var(--space-2);
   border-radius: var(--radius-lg);
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast);
 
   & > * {
     margin: 0;
   }
 
-  & ul, & p, & h3 {
+  & ul, & p, & h3, & a.wish-item-meta {
     padding-inline-start: 5px;
   }
 
   &:hover {
-    background-color: var(--color-gray-200);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
   }
 
   & img {
     width: 100%;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     margin-block-end: 5px;
   }
 
@@ -885,9 +935,11 @@ body.hide-claimed-icons .wish-item--claimed {
 .dashboard-element {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-gray-400);
-  border-radius: 5px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
 
   & > * {
     border-bottom: inherit;
@@ -914,14 +966,11 @@ body.hide-claimed-icons .wish-item--claimed {
     }
 
     & div:last-child {
-      background-color: var(--color-gray-200);
       flex-grow: 1;
       flex-basis: 0;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-top-right-radius: 5px;
-      border-bottom-right-radius: 5px;
     }
 
     & div {
@@ -930,11 +979,6 @@ body.hide-claimed-icons .wish-item--claimed {
 
     & .btn {
       margin: auto;
-    }
-
-    /* The panel is as gray as the button */
-    & .btn-secondary:not(:hover) {
-      background-color: var(--color-white);
     }
   }
 
@@ -989,10 +1033,6 @@ body.hide-claimed-icons .wish-item--claimed {
   & .edit-item i {
     transition: all var(--transition-normal);
   }
-}
-
-.dashboard-element-description {
-  border-inline-end: 1px solid var(--color-gray-400);
 }
 
 
@@ -1349,7 +1389,8 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 
   .container {
-    grid-template-columns: 1fr 2fr 2fr;
+    grid-template-columns: 260px 1fr 1fr;
+    column-gap: var(--space-5);
     grid-template-areas:
       "logo           .       header-nav"
       "sidebar-nav    main    main"
@@ -1368,7 +1409,7 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 
   .nav-add-wish-button {
-    display: flex;
+    display: block;
   }
 
   header {
@@ -1392,8 +1433,8 @@ body.hide-claimed-icons .wish-item--claimed {
     }
   }
 
-  .sidebar-nav {
-    margin-block-start: 40px;
+  .site-logo {
+    max-width: 180px;
   }
 
   footer {

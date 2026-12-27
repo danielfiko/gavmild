@@ -31,12 +31,11 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 | Type | Klasse | Når | Eksempler |
 |---|---|---|---|
 | Hoved | `btn btn-primary` | Handlingen skjemaet eller siden er til for | Lagre, Logg inn, Nytt ønske |
-| Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Mine lister, Logg ut, Avbryt, Arkiver nå |
+| Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Ny liste, Logg ut, Avbryt, Arkiver nå |
 | Farlig | `btn btn-danger` | Sletter noe eller fjerner en tilkobling | Slett, Fjern tilkobling |
 | Liten | legg til `btn-sm` | Knapper i tabellrader og lister | Løs, Forleng 7 dager |
 
 - `btn-danger` har hvit bakgrunn med tekst og ramme i `--color-error-text`. Da skiller den seg fra den røde hovedknappen.
-- På en grå flate, som høyre side av kortene på dashboardet, får den sekundære knappen hvit bakgrunn.
 - Sletting som ikke kan angres, skal bekreftes. Knappen i bekreftelsen sier hva som skjer: «Slett ønsket», ikke «OK».
 - Knappeteksten er et verb. «Lagre profil» er bedre enn «Send».
 - Bruk `<button>` når noe skjer, og `<a>` når brukeren går til en annen side. En lenke som skal se ut som en knapp, får de samme `btn`-klassene.
@@ -62,6 +61,13 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 - Avstander hentes fra `--space-1` til `--space-8`.
 - Hjørner: `--radius-sm` på knapper og felt, `--radius-lg` på modaler og bilder, `--radius-pill` på merker.
 - Skygger: `--shadow-sm` på kort, `--shadow-lg` på modaler.
+- Kort er hvite med `--radius-lg` og ligger på den grå sidebakgrunnen.
+
+## Meny
+
+- Hvert punkt bruker `nav-link` med ikon eller `avatar` foran teksten, og er minst 44 px høyt.
+- Siden brukeren er på, får `aria-current="page"`. Det gir rød tekst på lys rød bakgrunn.
+- Handlinger ligger øverst som knapper. Alt annet i menyen er lenker.
 
 ## Skjemaer
 
