@@ -1,7 +1,7 @@
 # TODO: This file is 300+ lines. Consider splitting into separate modules: wish CRUD, list management, prisjakt integration, JSON serialization.
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 from flask import (
@@ -251,24 +251,22 @@ def claim():
         wish = db.session.get(Wish, form.claimed_wish_id.data)
         if wish is None:
             abort(404)
-        if wish.list_id is not None:
-            wish_list = db.session.get(WishList, wish.list_id)
-            if wish_list is not None and wish_list.archived_at is not None:
-                return jsonify(
-                    {"error": "Denne listen er arkivert og kan ikke endres."}
-                ), 409
-        if not wish.claims and wish.user_id != current_user.id:
+        existing_claim = next(
+            (claim for claim in wish.claims if claim.user_id == current_user.id), None
+        )
+        if existing_claim is not None:
+            db.session.delete(existing_claim)
+        elif (
+            not wish.claims
+            and wish.user_id != current_user.id
+            and (wish.wish_list is None or wish.wish_list.archived_at is None)
+        ):
             claim = ClaimedWish(
                 wish_id=form.claimed_wish_id.data, user_id=current_user.id, quantity=1
             )
             db.session.add(claim)
-        elif wish.is_claimed_by_user(current_user.id):
-            db.session.execute(
-                db.delete(ClaimedWish).where(
-                    (ClaimedWish.user_id == current_user.id)
-                    & (ClaimedWish.wish_id == wish.id)
-                )
-            )
+        elif wish.wish_list is not None and wish.wish_list.archived_at is not None:
+            return jsonify({"error": "Arkiverte ønsker kan ikke tas på nytt."}), 409
         else:
             return "Feil ved claiming", 400
 
@@ -281,6 +279,33 @@ def claim():
 
         referrer = request.referrer
         return redirect(referrer) if referrer else redirect(url_for("wishlist.index"))
+
+
+@api_bp.post("/wishes/<int:wish_id>/claim-status")
+@api_login_required
+def update_claim_status(wish_id: int) -> Response:
+    wish = db.session.get(Wish, wish_id)
+    if wish is None or wish.deleted_at is not None:
+        abort(404)
+
+    claim = next(
+        (claim for claim in wish.claims if claim.user_id == current_user.id), None
+    )
+    if claim is None:
+        abort(403)
+
+    status = (request.get_json(silent=True) or {}).get("status")
+    if status not in ("planned", "purchased", "given"):
+        return jsonify({"error": "Ugyldig status."}), 400
+
+    claim.status = status
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        logging.exception("Error updating claim status for wish %d.", wish_id)
+        return jsonify({"error": "Kunne ikke oppdatere status."}), 500
+    return jsonify({"status": claim.status})
 
 
 @api_bp.post("/wish/all")
@@ -347,7 +372,6 @@ def claimed():
                 .where(
                     Wish.claims.any(ClaimedWish.user_id == current_user.id),
                     Wish.deleted_at.is_(None),
-                    ~Wish.wish_list.has(WishList.archived_at.isnot(None)),
                 )
             )
             .scalars()
@@ -522,6 +546,17 @@ def wishes_to_json(wishes):
                 "url": whs.url,
                 "list_id": whs.list_id,
                 "list_title": whs.wish_list.title if whs.wish_list else None,
+                "list_archived": bool(
+                    whs.wish_list and whs.wish_list.archived_at is not None
+                ),
+                "claim_status": next(
+                    (
+                        claim.status
+                        for claim in whs.claims
+                        if claim.user_id == current_user.id
+                    ),
+                    None,
+                ),
             }
         )
     if wishes_json_string:
@@ -620,6 +655,34 @@ def move_modal_content(wish_id: int):
     )
 
 
+@api_bp.get("/lists/<int:list_id>/reuse-modal")
+@api_login_required
+def reuse_list_modal(list_id: int) -> Response:
+    source_list = db.session.get(WishList, list_id)
+    if source_list is None:
+        abort(404)
+    if source_list.user_id != current_user.id:
+        abort(403)
+    active_lists = (
+        db.session.execute(
+            db.select(WishList)
+            .where(
+                WishList.user_id == current_user.id,
+                WishList.archived_at.is_(None),
+                WishList.id != list_id,
+            )
+            .order_by(WishList.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return render_template(
+        "wishlist/modal/reuse_list_modal.html",
+        source_list=source_list,
+        active_lists=active_lists,
+    )
+
+
 @api_bp.get("/lists")
 @api_login_required
 def get_user_lists():
@@ -642,6 +705,9 @@ def get_user_lists():
             "template": wl.template,
             "private": wl.private,
             "expires_at": wl.expires_at.strftime("%Y-%m-%d"),
+            "archive_at": wl.archive_at.strftime("%Y-%m-%d"),
+            "closed": wl.is_closed,
+            "wish_count": len(wl.wishes),
         }
         if wl.archived_at is None:
             active.append(entry)
@@ -649,6 +715,166 @@ def get_user_lists():
             entry["archived_at"] = wl.archived_at.strftime("%Y-%m-%d")
             archived.append(entry)
     return jsonify({"active": active, "archived": archived})
+
+
+@api_bp.post("/lists/<int:list_id>/action")
+@api_login_required
+def list_action(list_id: int) -> Response:
+    wish_list = db.session.get(WishList, list_id)
+    if wish_list is None:
+        abort(404)
+    if wish_list.user_id != current_user.id:
+        abort(403)
+
+    action = (request.get_json(silent=True) or {}).get("action")
+    now = datetime.now(timezone.utc)
+    if action == "archive":
+        if wish_list.archived_at is not None:
+            return jsonify({"error": "Listen er allerede arkivert."}), 409
+        wish_list.archived_at = now
+    elif action == "restore":
+        wish_list.archived_at = None
+        if wish_list.archive_at <= now:
+            wish_list.expires_at = calculate_expires_at(
+                template="custom", user=current_user, custom_date=now
+            )
+    elif action == "extend":
+        current_archive_at = wish_list.archive_at
+        base_date = (
+            wish_list.expires_at + timedelta(days=7)
+            if current_archive_at >= now
+            else now
+        )
+        wish_list.expires_at = calculate_expires_at(
+            template="custom",
+            user=current_user,
+            custom_date=base_date,
+        )
+        wish_list.archived_at = None
+    else:
+        return jsonify({"error": "Ugyldig handling."}), 400
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        logging.exception("Failed to %s wish list %d.", action, list_id)
+        return jsonify({"error": "Kunne ikke oppdatere listen."}), 500
+    return jsonify(
+        {
+            "id": wish_list.id,
+            "action": action,
+            "expires_at": wish_list.expires_at.strftime("%Y-%m-%d"),
+            "archive_at": wish_list.archive_at.strftime("%Y-%m-%d"),
+            "archived": wish_list.archived_at is not None,
+        }
+    )
+
+
+@api_bp.post("/lists/<int:list_id>/reuse")
+@api_login_required
+def reuse_wish_list(list_id: int) -> Response:
+    source_list = db.session.get(WishList, list_id)
+    if source_list is None:
+        abort(404)
+    if source_list.user_id != current_user.id:
+        abort(403)
+
+    json_data = request.get_json(silent=True) or {}
+    destination_list_id: int | None = json_data.get("destination_list_id")
+    selected_ids = json_data.get("wish_ids")
+    include_claimed = bool(json_data.get("include_claimed", False))
+
+    if destination_list_id is not None:
+        destination = db.session.get(WishList, destination_list_id)
+        if destination is None:
+            abort(404)
+        if destination.user_id != current_user.id:
+            abort(403)
+        if destination.archived_at is not None:
+            return jsonify({"error": "Destinasjonslisten er arkivert."}), 400
+    else:
+        new_list_data = json_data.get("new_list") or {}
+        title = (new_list_data.get("title") or "").strip()
+        template = new_list_data.get("template") or "custom"
+        custom_date: datetime | None = None
+        expires_value = new_list_data.get("expires_at")
+        if template == "custom":
+            try:
+                custom_date = datetime.strptime(expires_value, "%Y-%m-%d").replace(
+                    tzinfo=timezone.utc
+                )
+            except (TypeError, ValueError):
+                return jsonify({"error": "Velg en gyldig utløpsdato."}), 400
+        try:
+            expires_at = calculate_expires_at(
+                template=template,
+                user=current_user,
+                custom_date=custom_date,
+            )
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        if template in ("birthday", "christmas"):
+            title = (
+                f"Bursdag {expires_at.year}"
+                if template == "birthday"
+                else f"Jul {expires_at.year}"
+            )
+        if not title:
+            return jsonify({"error": "Listetittel er påkrevd."}), 400
+        destination = WishList(
+            user_id=current_user.id,
+            title=title,
+            template=template,
+            expires_at=expires_at,
+            private=source_list.private,
+        )
+        db.session.add(destination)
+        db.session.flush()
+
+    query = (
+        db.select(Wish)
+        .options(selectinload(Wish.claims))
+        .where(
+            Wish.list_id == source_list.id,
+            Wish.deleted_at.is_(None),
+        )
+    )
+    if isinstance(selected_ids, list):
+        integer_ids = [wish_id for wish_id in selected_ids if isinstance(wish_id, int)]
+        query = query.where(Wish.id.in_(integer_ids)) if integer_ids else query
+    if not include_claimed:
+        query = query.where(~Wish.claims.any())
+    wishes = db.session.execute(query).scalars().all()
+
+    for wish in wishes:
+        db.session.add(
+            Wish(
+                user_id=current_user.id,
+                list_id=destination.id,
+                title=wish.title,
+                description=wish.description,
+                url=wish.url,
+                img_url=wish.img_url,
+                price=wish.price,
+                desired=wish.desired,
+                quantity=wish.quantity,
+            )
+        )
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        logging.exception("Failed to reuse wish list %d.", list_id)
+        return jsonify({"error": "Kunne ikke gjenbruke listen."}), 500
+    return jsonify(
+        {
+            "destination_list_id": destination.id,
+            "destination_title": destination.title,
+            "copied_count": len(wishes),
+        }
+    )
 
 
 @api_bp.post(
@@ -760,10 +986,8 @@ def create_list():
 def get_archived_list_wishes(list_id: int):
     """Return wishes for an archived list owned by the current user.
 
-    Security: claims are excluded at the query level (no selectinload) AND at
-    the serializer level (dedicated function with no claim fields).  This
-    ensures claimed_by is never exposed to the list owner regardless of how
-    this endpoint is called.
+    Claim identities are never exposed to the list owner. The response only
+    includes aggregate claim count and whether the wish is claimed.
     """
     wish_list = db.session.get(WishList, list_id)
     if wish_list is None:
@@ -789,9 +1013,7 @@ def get_archived_list_wishes(list_id: int):
 def _archived_wish_to_json(wish: Wish) -> dict:
     """Serialise a wish for display on an archived list.
 
-    This function deliberately has NO access to claim data.  Do not add
-    claim-related fields here.  For gifter-facing serialisation (where the
-    viewer is NOT the wish owner) use wishes_to_json() instead.
+    Claim data is limited to aggregate state. Never add claimant identities.
     """
     return {
         "id": wish.id,
@@ -802,6 +1024,8 @@ def _archived_wish_to_json(wish: Wish) -> dict:
         "base_url": "{0.netloc}".format(urlsplit(wish.url)) if wish.url else "",
         "price": f"{wish.price:,}".replace(",", " ") if wish.price else "",
         "desired": wish.desired,
+        "claimed": bool(wish.claims),
+        "claim_count": len(wish.claims),
         "age": wish.time_since_creation(),
     }
 

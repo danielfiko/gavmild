@@ -58,13 +58,19 @@ data-path-open="/wish/{{ wish.id }}"
             </p>
         {% endif %}
 
-        {% if not wish.claims and current_user.preferences.show_claims %}
+        {% if not wish.claims and current_user.preferences.show_claims and (not wish.wish_list or not wish.wish_list.archived_at) %}
             <button class="claim-button" id="claim_btn" name="claim_btn" type="submit">
                 <i class="fa-regular fa-circle-check icon-blue"></i><span>Ta ønsket</span>
             </button><!--
             <button class="claim-button btn btn-primary" id="claim_btn" name="claim_btn" type="submit">
                 <i class="fas fa-gift"></i><span>Ta ønske</span>
             </button>-->
+        {% endif %}
+        {% if wish.wish_list and wish.wish_list.archived_at %}
+            <p class="form-hint-text">
+                Listen er arkivert. Eksisterende claimskan fortsatt fjernes,
+                men nye claiminger er stengt.
+            </p>
         {% endif %}
     </form>
 {% endblock %}

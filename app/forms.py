@@ -172,7 +172,9 @@ class WishListForm(MyBaseForm):
         render_kw={"form": "list_form"},
     )
     expires_at = DateField(
-        "Utløpsdato", validators=[Optional()], render_kw={"form": "list_form"}
+        "Dato for hendelsen",
+        validators=[Optional()],
+        render_kw={"form": "list_form"},
     )
     submit = SubmitField("Lagre", render_kw={"form": "list_form"})
 

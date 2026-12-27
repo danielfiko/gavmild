@@ -23,8 +23,10 @@ def _make_list(
 
 
 class TestArchiveExpiredLists:
-    def test_archives_expired_list(self, app: Flask, sample_user: User) -> None:
-        wl = _make_list(user_id=sample_user.id, expires_offset_days=-1)
+    def test_archives_list_after_grace_period(
+        self, app: Flask, sample_user: User
+    ) -> None:
+        wl = _make_list(user_id=sample_user.id, expires_offset_days=-8)
         assert wl.archived_at is None
 
         archive_expired_lists(app)
@@ -32,6 +34,17 @@ class TestArchiveExpiredLists:
         _db.session.expire(wl)
         wl = _db.session.get(WishList, wl.id)
         assert wl.archived_at is not None
+
+    def test_keeps_expired_list_visible_during_grace_period(
+        self, app: Flask, sample_user: User
+    ) -> None:
+        wl = _make_list(user_id=sample_user.id, expires_offset_days=-6)
+
+        archive_expired_lists(app)
+
+        _db.session.expire(wl)
+        wl = _db.session.get(WishList, wl.id)
+        assert wl.archived_at is None
 
     def test_does_not_archive_future_list(self, app: Flask, sample_user: User) -> None:
         wl = _make_list(user_id=sample_user.id, expires_offset_days=30)
@@ -62,8 +75,8 @@ class TestArchiveExpiredLists:
     def test_archives_multiple_expired_lists(
         self, app: Flask, sample_user: User
     ) -> None:
-        wl1 = _make_list(user_id=sample_user.id, expires_offset_days=-2)
-        wl2 = _make_list(user_id=sample_user.id, expires_offset_days=-5)
+        wl1 = _make_list(user_id=sample_user.id, expires_offset_days=-8)
+        wl2 = _make_list(user_id=sample_user.id, expires_offset_days=-10)
 
         archive_expired_lists(app)
 

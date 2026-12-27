@@ -444,6 +444,16 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
   }
 }
 
+.btn-secondary {
+  background-color: var(--color-gray-200);
+  color: var(--color-gray-900);
+  border: 1px solid var(--color-gray-400);
+
+  &:hover {
+    background-color: var(--color-gray-300);
+  }
+}
+
 .btn-sm {
   padding: 0.3rem 0.7rem;
   font-size: 0.85rem;
@@ -1089,6 +1099,21 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
+.active-list-item,
+.archived-list-item {
+  & .archived-list-title {
+    flex-wrap: wrap;
+  }
+}
+
+.list-lifecycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  background-color: var(--color-gray-100);
+}
+
 .archived-list-chevron {
   margin-inline-start: auto;
   color: var(--color-gray-500);
@@ -1138,6 +1163,47 @@ body.hide-claimed-icons .wish-item--claimed {
     font-size: var(--text-sm);
     padding: 6px var(--space-2);
     margin-block-start: auto;
+  }
+}
+
+.archived-wish-select {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+
+  & input {
+    width: auto;
+  }
+}
+
+.claim-status-select {
+  margin-block-start: var(--space-2);
+  max-width: 180px;
+}
+
+.reuse-list-modal {
+  width: min(100%, 520px);
+
+  & form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  & input,
+  & select {
+    width: 100%;
+  }
+}
+
+.reuse-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  & input {
+    width: auto;
   }
 }
 

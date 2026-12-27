@@ -1,5 +1,5 @@
 import calendar
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 
 from flask import render_template, redirect, url_for, abort
 from flask_login import login_required, current_user
@@ -23,9 +23,13 @@ def calculate_expires_at(
     now = datetime.now(timezone.utc)
 
     if template == "christmas":
-        candidate = datetime(now.year, 12, 24, tzinfo=timezone.utc)
+        candidate = datetime.combine(
+            datetime(now.year, 12, 24).date(), time.max, timezone.utc
+        )
         if candidate <= now:
-            candidate = datetime(now.year + 1, 12, 24, tzinfo=timezone.utc)
+            candidate = datetime.combine(
+                datetime(now.year + 1, 12, 24).date(), time.max, timezone.utc
+            )
         return candidate
 
     if template == "birthday":
@@ -38,7 +42,9 @@ def calculate_expires_at(
                 actual_day = 28
             else:
                 actual_day = day
-            candidate = datetime(year, month, actual_day, tzinfo=timezone.utc)
+            candidate = datetime.combine(
+                datetime(year, month, actual_day).date(), time.max, timezone.utc
+            )
             if candidate > now:
                 return candidate
         raise ValueError("Could not determine next birthday occurrence")
@@ -48,7 +54,7 @@ def calculate_expires_at(
             raise ValueError("custom_date is required for the 'custom' template")
         if custom_date.tzinfo is None:
             custom_date = custom_date.replace(tzinfo=timezone.utc)
-        return custom_date
+        return datetime.combine(custom_date.date(), time.max, custom_date.tzinfo)
 
     raise ValueError(f"Unknown template: {template!r}")
 

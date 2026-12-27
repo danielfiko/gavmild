@@ -8,7 +8,7 @@ from sqlalchemy import or_
 
 from app import db
 from app.wishlist.image_generation import generate_image
-from app.wishlist.models import Wish, WishList
+from app.wishlist.models import ARCHIVE_GRACE_DAYS, Wish, WishList
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ _HEAD_TIMEOUT_SECONDS = 5
 
 
 def archive_expired_lists(app: Flask) -> None:
-    """Set archived_at on all WishLists whose expires_at has passed.
+    """Archive lists once their seven-day post-event grace period has passed.
 
     Runs as a periodic APScheduler job.  Uses a single batch UPDATE so that
     multiple lists expiring simultaneously are handled atomically.
@@ -27,9 +27,13 @@ def archive_expired_lists(app: Flask) -> None:
     with app.app_context():
         try:
             now = datetime.now(timezone.utc)
+            archive_cutoff = now - timedelta(days=ARCHIVE_GRACE_DAYS)
             result = db.session.execute(
                 db.update(WishList)
-                .where(WishList.expires_at <= now, WishList.archived_at.is_(None))
+                .where(
+                    WishList.expires_at <= archive_cutoff,
+                    WishList.archived_at.is_(None),
+                )
                 .values(archived_at=now)
             )
             db.session.commit()

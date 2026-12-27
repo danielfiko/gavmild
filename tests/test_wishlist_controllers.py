@@ -60,7 +60,9 @@ class TestCalculateExpiresAtCustom:
         user = _user_with_birthday(1, 15)
         custom = datetime(2030, 6, 15, tzinfo=timezone.utc)
         result = calculate_expires_at("custom", user, custom_date=custom)
-        assert result == custom
+        assert result.date() == custom.date()
+        assert result.time().hour == 23
+        assert result.time().minute == 59
 
     def test_naive_custom_date_gets_utc_tzinfo(self) -> None:
         user = _user_with_birthday(1, 15)

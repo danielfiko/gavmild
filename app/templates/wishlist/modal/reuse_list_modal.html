@@ -1,0 +1,45 @@
+{% extends "layouts/modal.html" %}
+{% block modal_content %}
+<section class="modal-right reuse-list-modal">
+    <h2>Bruk {{ source_list.title }} igjen</h2>
+    <p class="form-hint-text">
+        Ønskene blir kopiert som nye, frie ønsker. Den gamle listen og alle
+        tidligere claiminger blir urørt.
+    </p>
+
+    <form id="reuse-list-form" data-list-id="{{ source_list.id }}">
+        <label for="reuse-destination">Destinasjonsliste</label>
+        <select id="reuse-destination" name="destination_list_id">
+            {% for active_list in active_lists %}
+            <option value="{{ active_list.id }}">{{ active_list.title }}</option>
+            {% endfor %}
+            <option value="new">+ Opprett ny liste</option>
+        </select>
+
+        <div id="reuse-new-list" class="initially-hidden">
+            <label for="reuse-list-title">Listenavn</label>
+            <input id="reuse-list-title" type="text" value="{{ source_list.title }}">
+            <label for="reuse-list-template">Mal</label>
+            <select id="reuse-list-template">
+                <option value="birthday">Bursdag</option>
+                <option value="christmas">Jul</option>
+                <option value="custom" selected>Egendefinert</option>
+            </select>
+            <div id="reuse-custom-date">
+                <label for="reuse-list-expires">Dato</label>
+                <input id="reuse-list-expires" type="date">
+            </div>
+        </div>
+
+        <label class="reuse-option">
+            <input id="reuse-include-claimed" type="checkbox">
+            Ta med ønsker som allerede var tatt
+        </label>
+
+        <button type="submit" class="btn btn-primary button">
+            Kopier valgte/ledige ønsker
+        </button>
+        <p id="reuse-list-error" class="form-error-text initially-hidden"></p>
+    </form>
+</section>
+{% endblock %}

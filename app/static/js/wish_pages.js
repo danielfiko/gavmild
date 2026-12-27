@@ -137,6 +137,26 @@ function appendWishesToMain(wishes, columns) {
             $h3.append('<span>&#9733; </span>')
         }*/
         $h3.append(wish.title);
+        if (wish.claim_status) {
+            var $claimStatus = $('<select class="claim-status-select">')
+                .attr('aria-label', 'Status for ' + wish.title)
+                .data('wish-id', wish.id);
+            [
+                ['planned', 'Planlagt'],
+                ['purchased', 'Kjøpt'],
+                ['given', 'Gitt']
+            ].forEach(function(option) {
+                $claimStatus.append(
+                    $('<option>').val(option[0]).text(option[1])
+                );
+            });
+            $claimStatus.val(wish.claim_status);
+            $claimStatus.on('change', updateClaimStatus);
+            $div.append($claimStatus);
+            if (wish.list_archived) {
+                $div.append($('<span class="wish-list-badge">').text('Arkivert liste'));
+            }
+        }
         if (current_column < columns) {
             current_column++;
         }
@@ -159,30 +179,95 @@ function loadArchivedSection() {
     $.get('/api/lists', function(data) {
         var $section = $('#archived-lists-section');
         $section.empty();
-        var archived = data.archived;
-        if (!archived || !archived.length) {
-            return;
-        }
-        $.each(archived, function(i, list) {
-            var $item = $('<div class="archived-list-item">');
-            var $title = $('<h3 class="archived-list-title">');
-            $title.append($('<span>').text(list.title));
-            $title.append($('<span class="list-meta">').text(' (arkivert ' + list.archived_at + ')'));
-            $title.append('<i class="fa fa-chevron-down archived-list-chevron"></i>');
-            var $wishContainer = $('<div class="archived-wishes-container">').hide();
-            $item.append($title);
-            $item.append($wishContainer);
-            $section.append($item);
-            $title.on('click', function() {
-                if ($wishContainer.is(':visible')) {
-                    $wishContainer.hide();
-                    $title.find('.archived-list-chevron').css('transform', '');
-                } else {
-                    loadArchivedListWishes(list.id, $wishContainer);
-                    $wishContainer.show();
-                    $title.find('.archived-list-chevron').css('transform', 'rotate(180deg)');
-                }
-            });
+        renderActiveLists($section, data.active || []);
+        renderArchivedLists($section, data.archived || []);
+    }).fail(function() {
+        $('#archived-lists-section').html('<p>Kunne ikke laste listene.</p>');
+    });
+}
+
+function renderActiveLists($section, active) {
+    if (!active.length) {
+        return;
+    }
+    $section.append($('<h2 class="archived-section-heading">').text('Aktive lister'));
+    $.each(active, function(i, list) {
+        var $item = $('<div class="archived-list-item active-list-item">');
+        var statusText = list.closed
+            ? 'hendelsen er over, men ønskene er fortsatt synlige'
+            : 'arkiveres ' + list.archive_at;
+        var $title = $('<h3 class="archived-list-title">');
+        $title.append($('<span>').text(list.title));
+        $title.append(
+            $('<span class="list-meta">').text(
+                ' (' + list.wish_count + ' ønsker, ' + statusText + ')'
+            )
+        );
+        var $actions = $('<div class="list-lifecycle-actions">');
+        $actions.append(
+            $('<button class="btn btn-accent btn-sm">')
+                .text('Forleng 7 dager')
+                .on('click', function() { performListAction(list.id, 'extend'); })
+        );
+        $actions.append(
+            $('<button class="btn btn-secondary btn-sm">')
+                .text('Arkiver nå')
+                .on('click', function() {
+                    if (confirm('Arkiver listen nå? Eksisterende claimsbeholdes.')) {
+                        performListAction(list.id, 'archive');
+                    }
+                })
+        );
+        $item.append($title, $actions);
+        $section.append($item);
+    });
+}
+
+function renderArchivedLists($section, archived) {
+    $section.append($('<h2 class="archived-section-heading">').text('Arkiverte lister'));
+    if (!archived.length) {
+        $section.append('<p>Ingen arkiverte lister.</p>');
+        return;
+    }
+    $.each(archived, function(i, list) {
+        var $item = $('<div class="archived-list-item">');
+        var $title = $('<h3 class="archived-list-title">');
+        $title.append($('<span>').text(list.title));
+        $title.append(
+            $('<span class="list-meta">').text(
+                ' (' + list.wish_count + ' ønsker, arkivert ' + list.archived_at + ')'
+            )
+        );
+        $title.append('<i class="fa fa-chevron-down archived-list-chevron"></i>');
+        var $actions = $('<div class="list-lifecycle-actions">');
+        $actions.append(
+            $('<button class="btn btn-accent btn-sm">')
+                .text('Bruk igjen')
+                .on('click', function(event) {
+                    event.stopPropagation();
+                    openReuseListModal(list.id, $item);
+                })
+        );
+        $actions.append(
+            $('<button class="btn btn-secondary btn-sm">')
+                .text('Gjenopprett liste')
+                .on('click', function(event) {
+                    event.stopPropagation();
+                    performListAction(list.id, 'restore');
+                })
+        );
+        var $wishContainer = $('<div class="archived-wishes-container">').hide();
+        $item.append($title, $actions, $wishContainer);
+        $section.append($item);
+        $title.on('click', function() {
+            if ($wishContainer.is(':visible')) {
+                $wishContainer.hide();
+                $title.find('.archived-list-chevron').css('transform', '');
+            } else {
+                loadArchivedListWishes(list.id, $wishContainer);
+                $wishContainer.show();
+                $title.find('.archived-list-chevron').css('transform', 'rotate(180deg)');
+            }
         });
     });
 }
@@ -200,16 +285,114 @@ function loadArchivedListWishes(list_id, $container) {
         $.each(wishes, function(i, wish) {
             var $card = $('<div class="archived-wish-card">');
             var safeTitle = $('<span>').text(wish.title).html();
+            var $selection = $('<label class="archived-wish-select">');
+            $selection.append(
+                $('<input type="checkbox">')
+                    .attr('data-wish-id', wish.id)
+                    .prop('checked', !wish.claimed)
+            );
+            $selection.append($('<span>').text('Ta med i ny liste'));
+            $card.append($selection);
             $card.append('<img src="' + wish.img_url + '" alt="' + safeTitle + '">');
             $card.append($('<h4>').text(wish.title));
-            var $btn = $('<button class="btn btn-primary button move-wish-btn">').text('Flytt ønske');
-            $btn.on('click', function() { openMoveWishModal(wish.id); });
-            $card.append($btn);
+            if (wish.claimed) {
+                $card.append(
+                    $('<span class="list-meta">').text(
+                        'Var tatt (' + wish.claim_count + ')'
+                    )
+                );
+            }
             $grid.append($card);
         });
         $container.append($grid);
     }).fail(function() {
         $container.html('<p>Kunne ikke laste ønsker.</p>');
+    });
+}
+
+function performListAction(listId, action) {
+    $.ajax({
+        url: '/api/lists/' + listId + '/action',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({action: action}),
+    }).done(function() {
+        loadArchivedSection();
+    }).fail(function(xhr) {
+        alert(xhr.responseJSON?.error || 'Kunne ikke oppdatere listen.');
+    });
+}
+
+function openReuseListModal(listId, $sourceItem) {
+    var selectedIds = $sourceItem.find(
+        '.archived-wish-select input:checked'
+    ).map(function() {
+        return parseInt($(this).data('wish-id'), 10);
+    }).get();
+    loadModal('/api/lists/' + listId + '/reuse-modal').then(function() {
+        var $form = $('#reuse-list-form');
+        $form.data('selected-ids', selectedIds);
+        $('#reuse-destination').on('change', function() {
+            $('#reuse-new-list').toggle($(this).val() === 'new');
+        });
+        $('#reuse-list-template').on('change', function() {
+            $('#reuse-custom-date').toggle($(this).val() === 'custom');
+        });
+        $('#reuse-new-list').toggle($('#reuse-destination').val() === 'new');
+        $form.on('submit', submitReuseList);
+    });
+}
+
+function submitReuseList(event) {
+    event.preventDefault();
+    var $form = $(this);
+    var payload = {
+        include_claimed: $('#reuse-include-claimed').is(':checked')
+    };
+    var selectedIds = $form.data('selected-ids') || [];
+    if (selectedIds.length) {
+        payload.wish_ids = selectedIds;
+    }
+    var destination = $('#reuse-destination').val();
+    if (destination === 'new') {
+        payload.new_list = {
+            title: $('#reuse-list-title').val().trim(),
+            template: $('#reuse-list-template').val(),
+            expires_at: $('#reuse-list-expires').val()
+        };
+    } else {
+        payload.destination_list_id = parseInt(destination, 10);
+    }
+    $('#reuse-list-error').hide();
+    $.ajax({
+        url: '/api/lists/' + $form.data('list-id') + '/reuse',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(payload),
+    }).done(function(result) {
+        hideModalAndUpdateUrl();
+        loadArchivedSection();
+        alert(
+            result.copied_count + ' ønsker kopiert til ' +
+            result.destination_title + '.'
+        );
+    }).fail(function(xhr) {
+        $('#reuse-list-error')
+            .text(xhr.responseJSON?.error || 'Kunne ikke bruke listen igjen.')
+            .show();
+    });
+}
+
+function updateClaimStatus() {
+    var $select = $(this);
+    $.ajax({
+        url: '/api/wishes/' + $select.data('wish-id') + '/claim-status',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({status: $select.val()}),
+    }).fail(function(xhr) {
+        alert(xhr.responseJSON?.error || 'Kunne ikke oppdatere status.');
+        requestWishes();
     });
 }
 

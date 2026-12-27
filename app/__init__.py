@@ -101,6 +101,19 @@ def create_app(config_class: type | None = None):
                 )
                 conn.commit()
 
+        existing_claim_columns = [
+            col["name"] for col in inspector.get_columns("claimed_wish")
+        ]
+        if "status" not in existing_claim_columns:
+            with db.engine.connect() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE claimed_wish ADD COLUMN status "
+                        "VARCHAR(20) NOT NULL DEFAULT 'planned'"
+                    )
+                )
+                conn.commit()
+
         # Ensure the first registered user (id=1) has admin access
         from app.auth.models import User as _User
 

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, List
 
 from flask_login import current_user
@@ -6,6 +6,8 @@ from sqlalchemy import ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import db
+
+ARCHIVE_GRACE_DAYS = 7
 
 if TYPE_CHECKING:
     from app.auth.models import User
@@ -41,9 +43,23 @@ class WishList(db.Model):
     def is_active(self) -> bool:
         return self.archived_at is None
 
+    @property
+    def archive_at(self) -> datetime:
+        expires_at = self.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        return expires_at + timedelta(days=ARCHIVE_GRACE_DAYS)
+
+    @property
+    def is_closed(self) -> bool:
+        expires_at = self.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        return expires_at < datetime.now(timezone.utc)
+
     def __repr__(self) -> str:
         return f"<WishList id={self.id} title={self.title!r}>"
-    
+
     @staticmethod
     def get_active_lists(user_id: int) -> List["WishList"]:
         return list(
@@ -65,6 +81,9 @@ class ClaimedWish(db.Model):
         db.Integer, ForeignKey("user.id"), primary_key=True
     )
     quantity: Mapped[int] = mapped_column(db.Integer, nullable=False)
+    status: Mapped[str] = mapped_column(
+        db.String(20), nullable=False, default="planned"
+    )
     date: Mapped[datetime] = mapped_column(
         db.DateTime, default=lambda: datetime.now(timezone.utc)
     )
