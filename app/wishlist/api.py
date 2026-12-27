@@ -1,6 +1,7 @@
 # TODO: This file is 300+ lines. Consider splitting into separate modules: wish CRUD, list management, prisjakt integration, JSON serialization.
 import logging
 import os
+import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -8,6 +9,7 @@ from flask import (
     Blueprint,
     Response,
     abort,
+    current_app,
     jsonify,
     redirect,
     render_template,
@@ -32,6 +34,8 @@ from app.wishlist.models import (
 
 APP_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_PATH = os.path.join(APP_PATH, "templates/wishlist")
+_IMAGE_GENERATION_ERRORS: dict[int, str] = {}
+_IMAGE_GENERATION_LOCK = threading.Lock()
 
 api_bp = Blueprint(
     "api", __name__, template_folder=TEMPLATE_PATH, url_prefix="/api"
@@ -1033,8 +1037,6 @@ def _archived_wish_to_json(wish: Wish) -> dict:
 @api_bp.post("/wishes/<int:wish_id>/generate-image")
 @api_login_required
 def generate_wish_image(wish_id: int) -> Response:
-    import threading
-
     if not current_user.is_admin:
         abort(403)
     wish = db.session.get(Wish, wish_id)
@@ -1043,12 +1045,14 @@ def generate_wish_image(wish_id: int) -> Response:
     json_data = request.get_json() or {}
     product_name: str = json_data.get("product_name") or wish.title
     description: str = wish.description or ""
-
-    from flask import current_app
+    if not current_app.config.get("OPENAI_TOKEN"):
+        return jsonify({"error": "Bildegenerering er ikke konfigurert."}), 503
 
     from app.wishlist.image_generation import generate_image
 
     app = current_app._get_current_object()
+    with _IMAGE_GENERATION_LOCK:
+        _IMAGE_GENERATION_ERRORS.pop(wish_id, None)
 
     def _run() -> None:
         with app.app_context():
@@ -1064,6 +1068,10 @@ def generate_wish_image(wish_id: int) -> Response:
                     _wish.img_broken_since = None
                     db.session.commit()
             except Exception:
+                with _IMAGE_GENERATION_LOCK:
+                    _IMAGE_GENERATION_ERRORS[wish_id] = (
+                        "Bildegenereringen mislyktes. Prøv igjen."
+                    )
                 logging.exception(
                     "Background image generation failed for wish id=%d.", wish_id
                 )
@@ -1078,6 +1086,10 @@ def get_wish_img_url(wish_id: int) -> Response:
     wish = db.session.get(Wish, wish_id)
     if wish is None or wish.deleted_at is not None:
         abort(404)
+    with _IMAGE_GENERATION_LOCK:
+        generation_error = _IMAGE_GENERATION_ERRORS.pop(wish_id, None)
+    if generation_error is not None:
+        return jsonify({"error": generation_error}), 500
     return jsonify({"img_url": wish.img_url})
 
 
