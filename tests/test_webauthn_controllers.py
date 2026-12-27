@@ -280,6 +280,48 @@ class TestAuthentication:
         assert response.status_code == 200
         assert response.json["verified"] is True
 
+    def test_email_bound_verification_does_not_require_matching_user_handle(
+        self,
+        webauthn_app: Flask,
+        client: FlaskClient,
+        sample_user: User,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        stored_credential = WebauthnCredential(
+            id=b"legacy-credential-id",
+            public_key=b"public-key",
+            user_handle=(b"\x12" * 30).hex(),
+            rp_user_id=sample_user.id,
+            sign_count=1,
+            transports="usb",
+        )
+        db.session.add(stored_credential)
+        db.session.commit()
+        credential = SimpleNamespace(
+            raw_id=stored_credential.id,
+            response=SimpleNamespace(user_handle=b"legacy-browser-value"),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.parse_authentication_credential_json",
+            Mock(return_value=credential),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.verify_authentication_response",
+            Mock(return_value=SimpleNamespace(new_sign_count=2)),
+        )
+        with client.session_transaction() as session:
+            session["webauthn_authentication_challenge"] = b"challenge".hex()
+            session["webauthn_authentication_started_at"] = time.time()
+            session["webauthn_authentication_user_id"] = sample_user.id
+
+        response = client.post(
+            "/webauthn/authentication-verification",
+            json={"id": "legacy-credential"},
+        )
+
+        assert response.status_code == 200
+        assert response.json["verified"] is True
+
     def test_posts_require_csrf_when_enabled(
         self,
         webauthn_app: Flask,

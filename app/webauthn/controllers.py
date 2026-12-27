@@ -303,12 +303,10 @@ def handler_verify_authentication_response() -> ResponseReturnValue:
             raise WebAuthnCeremonyError("WebAuthn credential did not match user")
 
         returned_user_handle = credential.response.user_handle
-        expected_user_handle = bytes.fromhex(user_credential.user_handle)
-        if returned_user_handle is None:
-            if expected_user_id is None:
-                raise WebAuthnCeremonyError("Missing WebAuthn user handle")
-        elif returned_user_handle != expected_user_handle:
-            raise WebAuthnCeremonyError("WebAuthn user handle did not match")
+        if expected_user_id is None:
+            expected_user_handle = bytes.fromhex(user_credential.user_handle)
+            if returned_user_handle != expected_user_handle:
+                raise WebAuthnCeremonyError("WebAuthn user handle did not match")
 
         verification = verify_authentication_response(
             credential=credential,
