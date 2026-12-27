@@ -46,23 +46,28 @@ def test_nothing_changes_when_one_wish_belongs_to_someone_else(
     logged_in_client: FlaskClient,
     sample_user: User,
     other_user: User,
-    sample_wish_list: WishList,
     action: str,
 ) -> None:
     own = _make_wish(owner=sample_user, title="Own")
     other = _make_wish(owner=other_user, title="Other")
+    list_ids = (own.list_id, other.list_id)
+    destination = WishList(
+        user_id=sample_user.id, title="New", expires_at=datetime.now(timezone.utc)
+    )
+    db.session.add(destination)
+    db.session.commit()
 
     response = logged_in_client.post(
         f"/api/wishes/{action}",
         json={
             "wish_ids": [own.id, other.id],
-            "destination_list_id": sample_wish_list.id,
+            "destination_list_id": destination.id,
         },
     )
 
     assert response.status_code == 403
     assert own.deleted_at is None and other.deleted_at is None
-    assert own.list_id is None and other.list_id is None
+    assert (own.list_id, other.list_id) == list_ids
 
 
 def test_move_wishes(
@@ -89,6 +94,7 @@ def test_move_is_rejected_for_other_and_archived_lists(
     sample_wish_list: WishList,
 ) -> None:
     wish = _make_wish(owner=sample_user, title="A")
+    list_id_before = wish.list_id
     other_list = WishList(
         user_id=other_user.id, title="Other", expires_at=datetime.now(timezone.utc)
     )
@@ -102,7 +108,7 @@ def test_move_is_rejected_for_other_and_archived_lists(
             json={"wish_ids": [wish.id], "destination_list_id": list_id},
         )
         assert response.status_code == status
-    assert wish.list_id is None
+    assert wish.list_id == list_id_before
 
 
 @pytest.mark.parametrize(
