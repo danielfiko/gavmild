@@ -21,6 +21,7 @@ from wtforms.validators import (
     Length,
     ValidationError,
     Email,
+    EqualTo,
     NumberRange,
     Optional,
 )
@@ -38,6 +39,16 @@ def validate_username(username):
 
     if existing_user:
         raise ValidationError("Brukernavet finnes fra før. Velg et annet brukernavn")
+
+
+def strip_whitespace(value: str | None) -> str | None:
+    return value.strip() if value else value
+
+
+def validate_bcrypt_length(form: FlaskForm, field: PasswordField) -> None:
+    """Bcrypt rejects passwords longer than 72 bytes, and æ, ø and å take two each."""
+    if len((field.data or "").encode("utf-8")) > 72:
+        raise ValidationError("Passordet er for langt.")
 
 
 class RegisterForm(FlaskForm):
@@ -86,6 +97,74 @@ class ChangePasswordForm(FlaskForm):
         render_kw={"placeholder": "Nytt passord"},
     )
     submit = SubmitField("Endre passord")
+
+
+class ProfileForm(FlaskForm):
+    first_name = StringField(
+        "Fornavn",
+        filters=[strip_whitespace],
+        validators=[
+            InputRequired(message="Fyll inn fornavn."),
+            Length(min=1, max=50, message="Fornavn må være mellom 1 og 50 tegn."),
+        ],
+        render_kw={"autocomplete": "given-name"},
+    )
+    last_name = StringField(
+        "Etternavn",
+        filters=[strip_whitespace],
+        validators=[Length(max=50, message="Etternavn kan ikke være over 50 tegn.")],
+        render_kw={"autocomplete": "family-name"},
+    )
+    email = EmailField(
+        "E-post",
+        filters=[strip_whitespace],
+        validators=[
+            InputRequired(message="Fyll inn e-post."),
+            Length(max=90, message="E-post kan ikke være over 90 tegn."),
+            Email(message="Ugyldig e-postadresse."),
+        ],
+        render_kw={"autocomplete": "email"},
+    )
+    date_of_birth = DateField(
+        "Fødselsdato",
+        validators=[InputRequired(message="Fyll inn en gyldig fødselsdato.")],
+        render_kw={"autocomplete": "bday"},
+    )
+    submit = SubmitField("Lagre profil")
+
+    def validate_date_of_birth(self, field: DateField) -> None:
+        if field.data is None:
+            return
+        if not datetime.date(1900, 1, 1) <= field.data <= datetime.date.today():
+            raise ValidationError("Fødselsdato må være mellom 1. januar 1900 og i dag.")
+
+
+class ProfilePasswordForm(FlaskForm):
+    current_password = PasswordField(
+        "Nåværende passord",
+        validators=[
+            InputRequired(message="Fyll inn nåværende passord."),
+            validate_bcrypt_length,
+        ],
+        render_kw={"autocomplete": "current-password"},
+    )
+    new_password = PasswordField(
+        "Nytt passord",
+        validators=[
+            InputRequired(message="Fyll inn nytt passord."),
+            Length(min=8, message="Passordet må være på minst 8 tegn."),
+            validate_bcrypt_length,
+        ],
+        render_kw={"autocomplete": "new-password"},
+    )
+    confirm_password = PasswordField(
+        "Gjenta nytt passord",
+        validators=[
+            EqualTo(fieldname="new_password", message="Passordene er ikke like.")
+        ],
+        render_kw={"autocomplete": "new-password"},
+    )
+    submit = SubmitField("Bytt passord")
 
 
 class WishForm(FlaskForm):

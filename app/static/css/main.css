@@ -992,6 +992,53 @@ body.hide-claimed-icons .wish-item--claimed {
 }
 
 
+/* --- Page: Profile --- */
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 2rem;
+
+  & h2 {
+    margin: 0;
+  }
+
+  & .btn {
+    align-self: flex-start;
+    padding: 0.5rem 1rem;
+  }
+}
+
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 25rem;
+
+  /* 16px keeps iOS from zooming in when a field gets focus */
+  & input:not([type="checkbox"]) {
+    width: 100%;
+    font-size: var(--text-base);
+  }
+
+  & input[aria-invalid="true"] {
+    border-color: var(--color-error-border);
+  }
+}
+
+.profile-field-description {
+  font-size: var(--text-sm);
+  color: var(--color-gray-700);
+}
+
+.profile-field-errors {
+  font-size: var(--text-sm);
+  color: var(--color-error-text);
+}
+
+
+
 /* --- Page: Dashboard — Security Key & Telegram --- */
 
 .add-key-container {

@@ -5,9 +5,15 @@ import random
 from flask_login import current_user
 from flask import render_template, url_for, request
 from sqlalchemy import exists
+from sqlalchemy.exc import IntegrityError
 
 from app import bcrypt, db
-from app.forms import RegisterForm, ChangePasswordForm
+from app.forms import (
+    RegisterForm,
+    ChangePasswordForm,
+    ProfileForm,
+    ProfilePasswordForm,
+)
 from app.auth.models import User, PasswordResetToken, UserLogin
 from app.wishlist.controllers import get_users_ordered_by_settings
 
@@ -120,3 +126,32 @@ def get_users_ordered_by(order_by: str) -> list[dict]:
         {"first_name": u.first_name, "path": url_for("wishlist.user", user_id=u.id)}
         for u in get_users_ordered_by_settings()
     ]
+
+
+def update_profile(user: User, form: ProfileForm) -> None:
+    """Save the profile form. Raises ValueError if another user has the e-mail."""
+    email: str = (form.email.data or "").casefold()
+    email_owner: User | None = get_user_by_email(email=email)
+    if email_owner is not None and email_owner.id != user.id:
+        raise ValueError("E-postadressen er allerede i bruk.")
+
+    user.first_name = (form.first_name.data or "").title()
+    user.last_name = (form.last_name.data or "").title()
+    user.email = email
+    user.date_of_birth = datetime.combine(form.date_of_birth.data, time.min)
+    try:
+        db.session.commit()
+    except IntegrityError as error:
+        # Another request took the e-mail after the check above
+        db.session.rollback()
+        raise ValueError("E-postadressen er allerede i bruk.") from error
+
+
+def update_password(user: User, form: ProfilePasswordForm) -> None:
+    """Change the password. Raises ValueError if the current password is wrong."""
+    if not bcrypt.check_password_hash(user.password, form.current_password.data):
+        raise ValueError("Nåværende passord er feil.")
+
+    user.password = hash_password_to_string(password=form.new_password.data or "")
+    user.force_pw_change = False
+    db.session.commit()
