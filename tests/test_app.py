@@ -1,7 +1,12 @@
+from datetime import datetime
+from pathlib import Path
+
 from flask import Flask
 from flask.testing import FlaskClient
 
-from app.auth.models import User
+from app import create_app, db as _db
+from app.auth.models import User, UserPreferences
+from app.config import TestingConfig
 
 # run test: uv run pytest -v
 
@@ -17,6 +22,32 @@ class TestAppFactory:
 
     def test_uses_sqlite_in_tests(self, app: Flask) -> None:
         assert "sqlite" in app.config["SQLALCHEMY_DATABASE_URI"]
+
+    def test_startup_adds_missing_preferences_only(self, tmp_path: Path) -> None:
+        class FileConfig(TestingConfig):
+            SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{tmp_path / 'test.db'}"
+
+        with create_app(config_class=FileConfig).app_context():
+            for name in ("missing", "existing"):
+                user: User = User.create(
+                    first_name=name,
+                    last_name="User",
+                    email=f"{name}@example.com",
+                    hashed_password="hash",
+                    date_of_birth=datetime(1990, 1, 15),
+                    username=name,
+                )
+                if name == "existing":
+                    user.preferences = UserPreferences(show_claims=False)
+                _db.session.add(user)
+            _db.session.commit()
+
+        with create_app(config_class=FileConfig).app_context():
+            users = _db.session.execute(_db.select(User)).scalars()
+            assert {user.username: user.preferences.show_claims for user in users} == {
+                "missing": True,
+                "existing": False,
+            }
 
 
 class TestAuthRoutes:

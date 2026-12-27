@@ -14,7 +14,7 @@ from app.forms import (
     ProfileForm,
     ProfilePasswordForm,
 )
-from app.auth.models import User, PasswordResetToken, UserLogin
+from app.auth.models import User, PasswordResetToken, UserLogin, UserPreferences
 from app.wishlist.controllers import get_users_ordered_by_settings
 
 
@@ -84,6 +84,7 @@ def register_user(form: RegisterForm) -> User:
         date_of_birth=datetime.combine(form.date_of_birth.data, time.min),
         username=username,
     )
+    user.preferences = UserPreferences(show_claims=True)
 
     db.session.add(user)
     return user
