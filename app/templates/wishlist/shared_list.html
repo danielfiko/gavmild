@@ -11,8 +11,8 @@
     <p class="message-box message-box-info">Slik ser gjestene listen din. De ser også hva som er tatt, men det viser vi ikke til deg.</p>
     {% else %}
     <p class="shared-list-intro">
-        Ta et ønske hvis du vil gi det bort, så unngår dere å kjøpe det samme.
-        Du trenger ingen konto. {{ owner_name }} får ikke vite hva som er tatt.
+        Vil du kjøpe noe av dette? Trykk «Ta ønsket», så ser de andre at det er tatt.
+        {{ owner_name }} får ikke vite det, og du trenger ingen konto.
     </p>
     {% endif %}
     {% for category, message in get_flashed_messages(with_categories=true) %}
