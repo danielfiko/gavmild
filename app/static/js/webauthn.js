@@ -2,14 +2,14 @@ function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
 
-async function fetchWebAuthnOptions(url) {
+async function fetchWebAuthnOptions(url, body = {}) {
     const response = await fetch(url, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': getCsrfToken(),
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify(body),
     });
     if (!response.ok) {
         throw new Error('Kunne ikke hente innloggingsalternativer.');
@@ -90,7 +90,8 @@ async function handleLogin() {
 
     try {
         const optionsJSON = await fetchWebAuthnOptions(
-            '/webauthn/authentication-options'
+            '/webauthn/authentication-options',
+            {email: document.getElementById('email')?.value || ''}
         );
         const authenticationResponse = await startAuthentication({
             optionsJSON,

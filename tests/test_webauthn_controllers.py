@@ -146,6 +146,47 @@ class TestAuthentication:
         assert call["allow_credentials"] == []
         assert call["user_verification"] == "required"
 
+    def test_options_include_existing_credentials_for_known_email(
+        self,
+        webauthn_app: Flask,
+        client: FlaskClient,
+        sample_user: User,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        stored_credential = WebauthnCredential(
+            id=b"credential-id",
+            public_key=b"public-key",
+            user_handle=(b"\x12" * 32).hex(),
+            rp_user_id=sample_user.id,
+            sign_count=0,
+            transports="usb",
+        )
+        db.session.add(stored_credential)
+        db.session.commit()
+        options = SimpleNamespace(challenge=b"authentication-challenge")
+        generate_options = Mock(return_value=options)
+        monkeypatch.setattr(
+            "app.webauthn.controllers.generate_authentication_options",
+            generate_options,
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.options_to_json",
+            lambda _options: {"challenge": "encoded"},
+        )
+
+        response = client.post(
+            "/webauthn/authentication-options",
+            json={"email": "TEST@EXAMPLE.COM"},
+        )
+
+        assert response.status_code == 200
+        descriptors = generate_options.call_args.kwargs["allow_credentials"]
+        assert len(descriptors) == 1
+        assert descriptors[0].id == b"credential-id"
+        assert descriptors[0].transports == [AuthenticatorTransport.USB]
+        with client.session_transaction() as session:
+            assert session["webauthn_authentication_user_id"] == sample_user.id
+
     def test_verification_is_one_time_and_updates_sign_count(
         self,
         webauthn_app: Flask,
@@ -196,6 +237,48 @@ class TestAuthentication:
         assert stored_credential.sign_count == 2
         with client.session_transaction() as session:
             assert session["_user_id"] == str(sample_user.id)
+
+    def test_verification_supports_legacy_credential_without_user_handle(
+        self,
+        webauthn_app: Flask,
+        client: FlaskClient,
+        sample_user: User,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        stored_credential = WebauthnCredential(
+            id=b"legacy-credential-id",
+            public_key=b"public-key",
+            user_handle=(b"\x12" * 30).hex(),
+            rp_user_id=sample_user.id,
+            sign_count=1,
+            transports="usb",
+        )
+        db.session.add(stored_credential)
+        db.session.commit()
+        credential = SimpleNamespace(
+            raw_id=stored_credential.id,
+            response=SimpleNamespace(user_handle=None),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.parse_authentication_credential_json",
+            Mock(return_value=credential),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.verify_authentication_response",
+            Mock(return_value=SimpleNamespace(new_sign_count=2)),
+        )
+        with client.session_transaction() as session:
+            session["webauthn_authentication_challenge"] = b"challenge".hex()
+            session["webauthn_authentication_started_at"] = time.time()
+            session["webauthn_authentication_user_id"] = sample_user.id
+
+        response = client.post(
+            "/webauthn/authentication-verification",
+            json={"id": "legacy-credential"},
+        )
+
+        assert response.status_code == 200
+        assert response.json["verified"] is True
 
     def test_posts_require_csrf_when_enabled(
         self,

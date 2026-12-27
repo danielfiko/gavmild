@@ -37,6 +37,7 @@ from webauthn.helpers.structs import (
 
 from app import db
 from app.auth.controllers import log_user_login
+from app.auth.models import User
 from app.forms import CredentialForm
 from app.webauthn import webauthn_bp
 from app.webauthn.models import WebauthnCredential
@@ -246,12 +247,35 @@ def handler_verify_registration_response() -> ResponseReturnValue:
 @webauthn_bp.post("/authentication-options")
 def handler_generate_authentication_options() -> ResponseReturnValue:
     rp_id, _, _ = _get_relying_party_config()
+    body: object = request.get_json(silent=True)
+    email = body.get("email") if isinstance(body, dict) else None
+    user: User | None = None
+    if isinstance(email, str) and email:
+        user = db.session.execute(
+            db.select(User).where(User.email == email.strip().casefold())
+        ).scalar_one_or_none()
+
+    allow_credentials = (
+        [
+            PublicKeyCredentialDescriptor(
+                id=credential.id,
+                transports=credential.transport_types(),
+            )
+            for credential in user.webauthn_credentials
+        ]
+        if user is not None
+        else []
+    )
     options = generate_authentication_options(
         rp_id=rp_id,
-        allow_credentials=[],
+        allow_credentials=allow_credentials,
         user_verification=UserVerificationRequirement.REQUIRED,
     )
     _store_challenge("authentication", options.challenge)
+    if user is None:
+        session.pop("webauthn_authentication_user_id", None)
+    else:
+        session["webauthn_authentication_user_id"] = user.id
     return options_to_json(options)
 
 
@@ -259,6 +283,7 @@ def handler_generate_authentication_options() -> ResponseReturnValue:
 def handler_verify_authentication_response() -> ResponseReturnValue:
     rp_id, origin, _ = _get_relying_party_config()
     body: object = request.get_json(silent=True)
+    expected_user_id: object = session.pop("webauthn_authentication_user_id", None)
     try:
         expected_challenge = _consume_challenge("authentication")
         if not isinstance(body, dict):
@@ -271,9 +296,18 @@ def handler_verify_authentication_response() -> ResponseReturnValue:
         ).scalar_one_or_none()
         if user_credential is None:
             raise WebAuthnCeremonyError("Unknown WebAuthn credential")
-        if credential.response.user_handle != bytes.fromhex(
-            user_credential.user_handle
+        if expected_user_id is not None and (
+            not isinstance(expected_user_id, int)
+            or expected_user_id != user_credential.rp_user_id
         ):
+            raise WebAuthnCeremonyError("WebAuthn credential did not match user")
+
+        returned_user_handle = credential.response.user_handle
+        expected_user_handle = bytes.fromhex(user_credential.user_handle)
+        if returned_user_handle is None:
+            if expected_user_id is None:
+                raise WebAuthnCeremonyError("Missing WebAuthn user handle")
+        elif returned_user_handle != expected_user_handle:
             raise WebAuthnCeremonyError("WebAuthn user handle did not match")
 
         verification = verify_authentication_response(
