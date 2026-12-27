@@ -47,6 +47,15 @@ def sample_user(app: Flask) -> User:
     )
     _db.session.add(user)
     _db.session.commit()
+    _db.session.add(
+        WishList(
+            user_id=user.id,
+            title="Test ønskeliste",
+            template="birthday",
+            expires_at=datetime(2027, 1, 15, tzinfo=timezone.utc),
+        )
+    )
+    _db.session.commit()
     return user
 
 
@@ -64,6 +73,14 @@ def admin_user(app: Flask) -> User:
     user.is_admin = True
     _db.session.add(user)
     _db.session.commit()
+    _db.session.add(
+        WishList(
+            user_id=user.id,
+            title="Admin ønskeliste",
+            expires_at=datetime(2027, 1, 15, tzinfo=timezone.utc),
+        )
+    )
+    _db.session.commit()
     return user
 
 
@@ -79,6 +96,14 @@ def other_user(app: Flask) -> User:
         username="otherperson",
     )
     _db.session.add(user)
+    _db.session.commit()
+    _db.session.add(
+        WishList(
+            user_id=user.id,
+            title="Annen ønskeliste",
+            expires_at=datetime(2027, 1, 15, tzinfo=timezone.utc),
+        )
+    )
     _db.session.commit()
     return user
 
@@ -106,14 +131,9 @@ def admin_client(app: Flask, admin_user: User) -> FlaskClient:
 @pytest.fixture()
 def sample_wish_list(app: Flask, sample_user: User) -> WishList:
     """An active WishList belonging to sample_user."""
-    wish_list: WishList = WishList(
-        user_id=sample_user.id,
-        title="Test ønskeliste",
-        template="birthday",
-        expires_at=datetime(2027, 1, 15, tzinfo=timezone.utc),
-    )
-    _db.session.add(wish_list)
-    _db.session.commit()
+    wish_list = _db.session.execute(
+        _db.select(WishList).where(WishList.user_id == sample_user.id)
+    ).scalar_one()
     return wish_list
 
 

@@ -286,3 +286,55 @@ def test_restore_keeps_old_list_visible_for_seven_more_days(
     assert wish_list.archived_at is None
     archive_delay = wish_list.archive_at - datetime.now(timezone.utc)
     assert timedelta(days=6) <= archive_delay <= timedelta(days=8)
+
+
+def test_add_wish_requires_active_list(
+    logged_in_client: FlaskClient,
+    sample_user: User,
+) -> None:
+    active_list = db.session.execute(
+        db.select(WishList).where(WishList.user_id == sample_user.id)
+    ).scalar_one()
+    active_list.archived_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    response = logged_in_client.post(
+        "/api/add",
+        data={
+            "wish_title": "Orphan wish",
+            "quantity": "1",
+            "desired": "",
+            "wish_url": "",
+            "wish_img_url": "",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json["error"] == "Opprett en aktiv ønskeliste først."
+    assert db.session.execute(db.select(Wish)).scalars().all() == []
+
+
+def test_add_wish_cannot_reference_another_users_list(
+    logged_in_client: FlaskClient,
+    sample_user: User,
+    other_user: User,
+) -> None:
+    other_list = db.session.execute(
+        db.select(WishList).where(WishList.user_id == other_user.id)
+    ).scalar_one()
+
+    response = logged_in_client.post(
+        "/api/add",
+        data={
+            "wish_title": "Wrong owner wish",
+            "quantity": "1",
+            "list_id": str(other_list.id),
+            "desired": "",
+            "wish_url": "",
+            "wish_img_url": "",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "list_id" not in response.get_data(as_text=True)
+    assert db.session.execute(db.select(Wish)).scalars().all() == []

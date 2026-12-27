@@ -134,32 +134,53 @@ def create_app(config_class: type | None = None):
             # the user cannot claim wishes
             if _u.preferences is None:
                 db.session.add(_UserPreferences.create(user_id=_u.id))
-            has_list = db.session.execute(
-                db.select(_WishList).where(_WishList.user_id == _u.id).limit(1)
+            active_list = db.session.execute(
+                db.select(_WishList)
+                .where(
+                    _WishList.user_id == _u.id,
+                    _WishList.archived_at.is_(None),
+                )
+                .order_by(_WishList.created_at.desc())
+                .limit(1)
             ).scalar_one_or_none()
             current_year = datetime.now().year
-            if has_list is None:
+            if active_list is None:
                 birthday = _u.date_of_birth.replace(year=current_year, tzinfo=_tz.utc)
                 if birthday <= datetime.now(_tz.utc):
-                    title = f"Jul {current_year}"
                     expires_at = calculate_expires_at("christmas", _u)
                 else:
-                    title = f"Bursdag {current_year}"
                     expires_at = birthday
                 inbox = _WishList(
                     user_id=_u.id,
-                    title=title,
-                    template="birthday",
+                    title="Innboks",
+                    template="custom",
                     expires_at=expires_at,
                 )
                 db.session.add(inbox)
                 db.session.flush()  # get inbox.id before committing
-                db.session.execute(
-                    db.update(_Wish)
-                    .where(_Wish.user_id == _u.id, _Wish.list_id.is_(None))
-                    .values(list_id=inbox.id)
-                )
+                active_list = inbox
+            db.session.execute(
+                db.update(_Wish)
+                .where(_Wish.user_id == _u.id, _Wish.list_id.is_(None))
+                .values(list_id=active_list.id)
+            )
         db.session.commit()
+
+        if db.engine.dialect.name == "mysql":
+            list_id_column = next(
+                (
+                    column
+                    for column in inspector.get_columns("wish")
+                    if column["name"] == "list_id"
+                ),
+                None,
+            )
+            if list_id_column is not None and list_id_column["nullable"]:
+                with db.engine.connect() as conn:
+                    conn.execute(
+                        text("ALTER TABLE wish MODIFY COLUMN list_id INT NOT NULL")
+                    )
+                    conn.commit()
 
     from app.telegram.bot import start_bot
 

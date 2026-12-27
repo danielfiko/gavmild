@@ -77,6 +77,8 @@ def add():
         .all()
     )
     form.list_id.choices = [(lst.id, lst.title) for lst in lists]
+    if not lists:
+        return jsonify({"error": "Opprett en aktiv ønskeliste først."}), 409
     if form.validate():
         if not form.wish_img_url.data or len(form.wish_img_url.data) < 5:
             form.wish_img_url.data = url_for("static", filename="gift-default.png")
@@ -138,6 +140,8 @@ def update():
         .all()
     )
     wishform.list_id.choices = [(lst.id, lst.title) for lst in lists]
+    if not lists:
+        return jsonify({"error": "Opprett en aktiv ønskeliste først."}), 409
 
     if wishform.validate() and wishform.edit_id.data:
         wish = db.session.get(Wish, wishform.edit_id.data)
@@ -160,7 +164,7 @@ def update():
             else:
                 wish.img_url = wishform.wish_img_url.data
             wish.desired = 1 if wishform.desired.data else 0
-            wish.list_id = wishform.list_id.data or None
+            wish.list_id = wishform.list_id.data
 
             db.session.execute(db.delete(CoWishUser).where(CoWishUser.id == wish.id))
             form_co_wishers = (
