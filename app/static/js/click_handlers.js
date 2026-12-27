@@ -32,7 +32,12 @@ function order_users_by() {
         ul.empty()
         $.each(data, function (index, user) {
             var li = $('<li>');
-            var avatar = $('<span class="avatar" aria-hidden="true">').text(user.first_name.charAt(0));
+            var avatar = $('<span class="avatar" aria-hidden="true">');
+            if (user.profile_picture_url) {
+                avatar.append($('<img alt="">').attr('src', user.profile_picture_url));
+            } else {
+                avatar.text(user.first_name.charAt(0));
+            }
             var a = $('<a class="nav-link">').attr('href', user.path).append(avatar, document.createTextNode(user.first_name));
             if (user.path === location.pathname && !$('.sidebar-nav [aria-current]').length) {
                 a.attr('aria-current', 'page');

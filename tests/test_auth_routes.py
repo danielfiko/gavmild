@@ -1,13 +1,16 @@
 from datetime import date, datetime, timedelta, timezone
+from io import BytesIO
 from typing import Dict, Generator
 from unittest.mock import patch
 
 import pytest
 from flask.testing import FlaskClient
+from PIL import Image
+from werkzeug.test import TestResponse
 
 from app import bcrypt, db as _db
 from app.auth.controllers import hash_password_to_string
-from app.auth.models import User
+from app.auth.models import ProfilePicture, User
 
 
 def _create_login_user(
@@ -207,6 +210,9 @@ class TestProfile:
             ("GET", "/dashboard"),
             ("POST", "/dashboard/profil"),
             ("POST", "/dashboard/passord"),
+            ("POST", "/dashboard/profilbilde"),
+            ("POST", "/dashboard/profilbilde/fjern"),
+            ("GET", "/profilbilde/1"),
         ],
     )
     def test_requires_login(self, client: FlaskClient, method: str, path: str) -> None:
@@ -337,3 +343,103 @@ class TestProfilePassword:
         assert message in html
         _db.session.refresh(sample_user)
         assert bcrypt.check_password_hash(sample_user.password, "oldpassword")
+
+
+def _image_bytes(image_format: str = "PNG", orientation: int | None = None) -> bytes:
+    """A 60x40 image with a red left half and a blue right half."""
+    image: Image.Image = Image.new(mode="RGB", size=(60, 40), color="blue")
+    image.paste("red", (0, 0, 30, 40))
+    exif: Image.Exif = Image.Exif()
+    if orientation is not None:
+        exif[0x0112] = orientation
+    output: BytesIO = BytesIO()
+    image.save(output, format=image_format, exif=exif)
+    return output.getvalue()
+
+
+@pytest.mark.usefixtures("_no_birthdays")
+class TestProfilePicture:
+    @staticmethod
+    def _upload(client: FlaskClient, data: bytes) -> TestResponse:
+        return client.post(
+            "/dashboard/profilbilde",
+            data={"picture": (BytesIO(data), "bilde.png")},
+            content_type="multipart/form-data",
+        )
+
+    def test_picture_replaces_initial(
+        self, logged_in_client: FlaskClient, sample_user: User
+    ) -> None:
+        assert "/profilbilde/" not in logged_in_client.get("/").get_data(as_text=True)
+        assert self._upload(logged_in_client, _image_bytes()).status_code == 302
+
+        _db.session.refresh(sample_user)
+        url: str | None = sample_user.profile_picture_url
+        assert url is not None
+        assert url in logged_in_client.get("/").get_data(as_text=True)
+        response = logged_in_client.get(url)
+        assert response.mimetype == "image/webp"
+        assert response.cache_control.private
+        with Image.open(BytesIO(response.data)) as image:
+            assert image.size == (320, 320)
+
+    def test_phone_rotation_is_applied_and_metadata_removed(
+        self, logged_in_client: FlaskClient, sample_user: User
+    ) -> None:
+        self._upload(logged_in_client, _image_bytes("JPEG", orientation=6))
+        response = logged_in_client.get(f"/profilbilde/{sample_user.id}")
+        with Image.open(BytesIO(response.data)) as image:
+            assert not image.getexif()
+            top = image.convert("RGB").getpixel((160, 20))
+            bottom = image.convert("RGB").getpixel((160, 300))
+        assert top[0] > 200 and top[2] < 60
+        assert bottom[2] > 200 and bottom[0] < 60
+
+    def test_new_picture_gets_new_address(
+        self, logged_in_client: FlaskClient, sample_user: User
+    ) -> None:
+        self._upload(logged_in_client, _image_bytes())
+        _db.session.refresh(sample_user)
+        first: str | None = sample_user.profile_picture_url
+        self._upload(logged_in_client, _image_bytes("JPEG"))
+        _db.session.expire_all()
+        assert sample_user.profile_picture_url != first
+
+    def test_remove(self, logged_in_client: FlaskClient, sample_user: User) -> None:
+        self._upload(logged_in_client, _image_bytes())
+        logged_in_client.post("/dashboard/profilbilde/fjern")
+        # Removing twice is harmless
+        response = logged_in_client.post("/dashboard/profilbilde/fjern")
+        assert response.status_code == 302
+        assert _db.session.get(ProfilePicture, sample_user.id) is None
+        response = logged_in_client.get(f"/profilbilde/{sample_user.id}")
+        assert response.status_code == 404
+
+    @pytest.mark.parametrize(
+        ("data", "message"),
+        [
+            (b"ikke et bilde", "kunne ikke lese"),
+            (_image_bytes()[:60], "kunne ikke lese"),
+            (_image_bytes("GIF"), "kunne ikke lese"),
+            (b"x" * (10 * 1024 * 1024 + 1), "over 10 MB"),
+        ],
+    )
+    def test_unusable_files_are_rejected(
+        self,
+        logged_in_client: FlaskClient,
+        sample_user: User,
+        data: bytes,
+        message: str,
+    ) -> None:
+        response = self._upload(logged_in_client, data)
+        assert message in response.get_data(as_text=True)
+        assert _db.session.get(ProfilePicture, sample_user.id) is None
+
+    def test_too_many_pixels_is_rejected(self, logged_in_client: FlaskClient) -> None:
+        with patch("app.auth.controllers.MAX_PROFILE_PICTURE_PIXELS", 100):
+            response = self._upload(logged_in_client, _image_bytes())
+        assert "for stort" in response.get_data(as_text=True)
+
+    def test_missing_file_is_rejected(self, logged_in_client: FlaskClient) -> None:
+        response = logged_in_client.post("/dashboard/profilbilde")
+        assert "Velg et bilde" in response.get_data(as_text=True)

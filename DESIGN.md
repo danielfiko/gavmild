@@ -68,6 +68,7 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 ## Meny
 
 - Hvert punkt bruker `nav-link` med ikon eller `avatar` foran teksten, og er minst 44 px høyt.
+- Vis personer med makroen `avatar` i `layouts/avatar.html`. Den viser profilbildet, eller forbokstaven når brukeren ikke har bilde.
 - Siden brukeren er på, får `aria-current="page"`. Det gir rød tekst på lys rød bakgrunn.
 - På PC starter menyen på linje med innholdet under sideoverskriften, som ønskekortene på forsiden.
 - Handlinger ligger øverst som knapper. Alt annet i menyen er lenker.

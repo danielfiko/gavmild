@@ -1,4 +1,11 @@
 {% extends "layouts/logged_in_content.html" %}
+{% from "layouts/avatar.html" import avatar %}
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cropper.min.css') }}">
+<script src="{{ url_for('static', filename='js/cropper.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profile_picture.js') }}"></script>
+{% endblock %}
 {% macro render_field(field, description=None) %}
 <div class="profile-field">
     {{ field.label }}
@@ -29,6 +36,39 @@
         </div>
     {% endfor %}
 {% endwith %}
+    <div class="dashboard-element mb-4">
+        <section class="profile-form">
+            <h2>Profilbilde</h2>
+            <div id="picture-current" class="profile-picture">
+                {{ avatar(current_user.first_name, current_user.profile_picture_url, "avatar-lg") }}
+                <div class="profile-picture-actions">
+                    <button type="button" id="picture-choose" class="btn btn-secondary">{{ "Bytt bilde" if current_user.profile_picture else "Velg bilde" }}</button>
+                    {% if current_user.profile_picture %}
+                    <form method="POST" action="{{ url_for('auth.profile_picture_remove') }}" id="picture-remove-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger">Fjern bildet</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('auth.profile_picture_update') }}" id="picture-form" enctype="multipart/form-data" hidden>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {{ picture_form.picture(class="hidden") }}
+                <p class="profile-field-description">Dra i bildet for å flytte det, og bruk knappene for å zoome.</p>
+                <div class="picture-cropper"><img id="picture-preview" alt="Bildet du har valgt"></div>
+                <div class="profile-picture-actions">
+                    <button type="button" class="btn btn-secondary btn-icon" data-zoom="-0.1" aria-label="Zoom ut"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-secondary btn-icon" data-zoom="0.1" aria-label="Zoom inn"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                </div>
+                <div class="profile-picture-actions">
+                    {{ picture_form.submit(id="picture-submit", class="btn btn-primary") }}
+                    <button type="button" id="picture-cancel" class="btn btn-secondary">Avbryt</button>
+                </div>
+            </form>
+            <p id="picture-error" class="profile-field-errors" role="alert">{{ picture_form.picture.errors | join(" ") }}</p>
+        </section>
+    </div>
+
     <section class="dashboard-element mb-4">
         <form method="POST" action="{{ url_for('auth.profile_update') }}" class="profile-form" novalidate>
             <h2>Om deg</h2>
@@ -111,5 +151,9 @@
                 {% endif %}
             </div>
         </div>
+    </div>
+
+    <div id="modal-confirm" class="modal">
+        <div class="confirm-action modal-content"></div>
     </div>
 {% endblock %}

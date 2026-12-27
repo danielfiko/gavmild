@@ -1,6 +1,15 @@
 from datetime import datetime, timezone
 
-from flask import render_template, redirect, url_for, flash, abort, jsonify, request
+from flask import (
+    Response,
+    render_template,
+    redirect,
+    url_for,
+    flash,
+    abort,
+    jsonify,
+    request,
+)
 from flask.typing import ResponseReturnValue
 from flask_login import login_required, login_user, logout_user, current_user
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,9 +22,10 @@ from app.forms import (
     ChangePasswordForm,
     ProfileForm,
     ProfilePasswordForm,
+    ProfilePictureForm,
 )
 from app.auth import auth_bp
-from app.auth.models import User
+from app.auth.models import ProfilePicture, User
 from app.auth.decorators import token_required
 from app.wishlist.controllers import (
     get_users_ordered_by_settings,
@@ -30,6 +40,8 @@ from app.auth.controllers import (
     authenticate_user,
     update_password,
     update_profile,
+    update_profile_picture,
+    remove_profile_picture,
 )
 from app.admin.decorators import admin_required
 
@@ -39,6 +51,7 @@ from app.admin.decorators import admin_required
 def dashboard(
     profile_form: ProfileForm | None = None,
     password_form: ProfilePasswordForm | None = None,
+    picture_form: ProfilePictureForm | None = None,
 ) -> ResponseReturnValue:
     from app.telegram.controllers import generate_unique_code as tg_generate_unique_code
     from app.telegram.models import TelegramUserConnection
@@ -90,6 +103,7 @@ def dashboard(
         previous_site=previous_site,
         profile_form=profile_form or ProfileForm(formdata=None, obj=current_user),
         password_form=password_form or ProfilePasswordForm(formdata=None),
+        picture_form=picture_form or ProfilePictureForm(formdata=None),
     )
 
 
@@ -141,6 +155,43 @@ def profile_change_password() -> ResponseReturnValue:
         return dashboard(password_form=form)
     flash("Passordet ble endret.", "success")
     return redirect(url_for("auth.dashboard"))
+
+
+@auth_bp.post("/dashboard/profilbilde")
+@login_required
+def profile_picture_update() -> ResponseReturnValue:
+    form = ProfilePictureForm()
+    if not form.validate_on_submit():
+        return dashboard(picture_form=form)
+    try:
+        update_profile_picture(user=current_user, data=form.picture.data.read())
+    except ValueError as error:
+        form.picture.errors = [str(error)]
+        return dashboard(picture_form=form)
+    flash("Profilbildet ble lagret.", "success")
+    return redirect(url_for("auth.dashboard"))
+
+
+@auth_bp.post("/dashboard/profilbilde/fjern")
+@login_required
+def profile_picture_remove() -> ResponseReturnValue:
+    remove_profile_picture(user=current_user)
+    flash("Profilbildet ble fjernet.", "success")
+    return redirect(url_for("auth.dashboard"))
+
+
+@auth_bp.get("/profilbilde/<int:user_id>")
+@login_required
+def profile_picture(user_id: int) -> ResponseReturnValue:
+    picture: ProfilePicture | None = db.session.get(ProfilePicture, user_id)
+    if picture is None:
+        abort(404)
+    response = Response(picture.image, mimetype="image/webp")
+    # The address changes when the picture does, so it can be kept for a year
+    response.cache_control.private = True
+    response.cache_control.max_age = 31536000
+    response.cache_control.immutable = True
+    return response
 
 
 @auth_bp.route("/login")
@@ -242,8 +293,12 @@ def set_order_by():
     if user is None:
         abort(404, "Bruker ikke funnet")
     user.preferences.order_users_by = order_by_value
-    users: list[dict[str, str]] = [
-        {"first_name": u.first_name, "path": url_for("wishlist.user", user_id=u.id)}
+    users: list[dict[str, str | None]] = [
+        {
+            "first_name": u.first_name,
+            "path": url_for("wishlist.user", user_id=u.id),
+            "profile_picture_url": u.profile_picture_url,
+        }
         for u in get_users_ordered_by_settings()
     ]
     try:
