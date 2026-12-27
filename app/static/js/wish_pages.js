@@ -10,6 +10,20 @@ $(document).ready(function() {
         $('#order_by').val(savedOrderBy);
     }
 
+    // With hidden claims, a missing wish would reveal that it is claimed.
+    // So the two choices are never on at the same time.
+    setOnlyAvailable(
+        localStorage.getItem('onlyAvailable') === 'true' &&
+        localStorage.getItem('hideClaimed') !== 'true'
+    );
+    $('#only-available').on('click', function() {
+        setOnlyAvailable(!only_available);
+        if (only_available) {
+            setHideClaimed(false);
+        }
+        requestWishes();
+    });
+
     if ($('.wishes-list').length) {
         requestWishes();
     }
@@ -24,15 +38,13 @@ $(document).ready(function() {
     });
 
     // Restore hide-claimed-icons toggle from localStorage
-    if (localStorage.getItem('hideClaimed') === 'true') {
-        $('body').addClass('hide-claimed-icons');
-        $('#toggle-claimed-icons i').removeClass('fa-eye').addClass('fa-eye-slash');
-    }
+    setHideClaimed(localStorage.getItem('hideClaimed') === 'true');
     $('#toggle-claimed-icons').on('click', function() {
-        $('body').toggleClass('hide-claimed-icons');
-        var isHidden = $('body').hasClass('hide-claimed-icons');
-        localStorage.setItem('hideClaimed', isHidden);
-        $('#toggle-claimed-icons i').toggleClass('fa-eye', !isHidden).toggleClass('fa-eye-slash', isHidden);
+        setHideClaimed(!$('body').hasClass('hide-claimed-icons'));
+        if ($('body').hasClass('hide-claimed-icons') && localStorage.getItem('onlyAvailable') === 'true') {
+            setOnlyAvailable(false);
+            requestWishes();
+        }
     });
 
     // If the archived lists section exists on the page (own wish list page only),
@@ -57,6 +69,21 @@ $(document).ready(function() {
     checkPathAndLoadWishModal();
 });
 
+function setHideClaimed(hide) {
+    localStorage.setItem('hideClaimed', hide);
+    $('body').toggleClass('hide-claimed-icons', hide);
+    $('#toggle-claimed-icons i').toggleClass('fa-eye', !hide).toggleClass('fa-eye-slash', hide);
+}
+
+let only_available = false;
+
+// The choice is remembered across pages, but only used on pages with the button.
+function setOnlyAvailable(only) {
+    localStorage.setItem('onlyAvailable', only);
+    only_available = only && $('#only-available').length > 0;
+    $('#only-available').attr('aria-pressed', String(only_available));
+}
+
 function checkPathAndLoadWishModal() {
     const wish_id = getWishIdFromPath();
     if (wish_id) {
@@ -76,11 +103,12 @@ function getWishIdFromPath() {
 function requestWishes() {
     ajaxCallCsrf("/api/wish/" + $("#filter").val(), {
         csrf_token: $("#csrf_token").val(),
-        order_by: $("#content-header select").val()
+        order_by: $("#content-header select").val(),
+        only_available: only_available
     }).then(function(wishes) {
         user_wishes = wishes;
         if (!Object.keys(wishes).length) {
-            $(".wishes-list").html("<h2>Ingen ønsker</h2>");
+            $(".wishes-list").html(only_available ? "<h2>Ingen ledige ønsker</h2>" : "<h2>Ingen ønsker</h2>");
         }
         else {
             showFilteredWishes();

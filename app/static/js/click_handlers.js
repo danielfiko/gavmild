@@ -144,6 +144,13 @@ function showFilteredWishes() {
     var toShow = listId === 'all'
         ? wishes
         : $.grep(wishes, function (w) { return w.list_id == listId; });
+    if (only_available) {
+        toShow = $.grep(toShow, function (w) { return !w.claimed; });
+        if (!toShow.length) {
+            $('.wishes-list').html('<h2>Ingen ledige ønsker</h2>');
+            return;
+        }
+    }
     calculateColumnsAndAppendWishes(toShow);
 }
 
