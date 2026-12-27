@@ -861,6 +861,11 @@ body.hide-claimed-icons .wish-item--claimed {
   opacity: 1;
 }
 
+/* The status also reveals a claim */
+body.hide-claimed-icons .claim-status-select {
+  display: none;
+}
+
 
 .co-wisher-list {
   & a {
@@ -1016,7 +1021,7 @@ body.hide-claimed-icons .wish-item--claimed {
 
 /* --- Page: User Sorting --- */
 
-#order_by {
+#order_by, #claim-view {
   margin: 0;
 }
 
@@ -1594,6 +1599,23 @@ body.hide-claimed-icons .wish-item--claimed {
 
 .m-8 {
   margin: 2rem;
+}
+
+/* On phones, the menus and buttons share one line below the heading */
+@media only screen and (max-width: 480px) {
+  #content-header h1 {
+    flex-basis: 100%;
+  }
+
+  #order_by {
+    flex: 1 1 6em;
+    min-width: 0;
+  }
+
+  #claim-view {
+    flex: 1 1 10em;
+    min-width: 0;
+  }
 }
 
 /* --- Mobile Navigation --- */

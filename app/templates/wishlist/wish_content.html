@@ -17,9 +17,14 @@
     <button type="button" id="share-lists" class="btn btn-secondary">Del</button>
     <button type="button" id="select-wishes" class="btn btn-secondary" aria-pressed="false">Velg flere</button>
     {% endif %}
-    <button id="toggle-claimed-icons" class="btn btn-secondary btn-icon" title="Vis eller skjul tatte ønsker" aria-label="Vis eller skjul tatte ønsker">
-        <i class="fa fa-eye"></i>
-    </button>
+    {# Your own list never shows claims, and on "claimed" every wish is claimed #}
+    {% if filter not in ("claimed", "user/%s" % current_user.id) and (not current_user.preferences or current_user.preferences.show_claims) %}
+    <select id="claim-view" aria-label="Tatte ønsker">
+        <option value="all">Vis alle ønsker</option>
+        <option value="available">Vis ledige ønsker</option>
+        <option value="hidden">Skjul hva som er tatt</option>
+    </select>
+    {% endif %}
 {% endblock %}
 {% block main_content %}
 {% if lists %}

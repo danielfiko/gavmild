@@ -33,7 +33,7 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 | Hoved | `btn btn-primary` | Handlingen skjemaet eller siden er til for | Lagre, Logg inn, Nytt ønske |
 | Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Ny liste, Logg ut, Avbryt, Velg flere |
 | Farlig | `btn btn-danger` | Sletter noe eller fjerner en tilkobling | Slett, Fjern tilkobling |
-| Ikon | legg til `btn-icon` | Knapper med bare et ikon | Vis eller skjul tatte ønsker |
+| Ikon | legg til `btn-icon` | Knapper med bare et ikon | Zoom inn |
 | Liten | legg til `btn-sm` | Bare knapper i tabellrader | Løs, Koble fra |
 
 - Knapper, valgmenyer, tekstfelt og filtre har samme høyde (`--control-height`), hjørner (`--radius-sm`), skriftstørrelse og 1 px ramme. Ikke lag egne størrelser.

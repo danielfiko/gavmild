@@ -4,6 +4,7 @@ import os
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
+from typing import Dict
 from urllib.parse import urlsplit
 
 from flask import (
@@ -332,27 +333,27 @@ def update_claim_status(wish_id: int) -> Response:
 
 @api_bp.post("/wish/all")
 @api_login_required
-def wish_mobile():
-    wishes = (
-        db.session.execute(
-            db.select(Wish)
-            .options(
-                joinedload(Wish.user),
-                selectinload(Wish.claims),
-                selectinload(Wish.co_wishers).joinedload(CoWishUser.user),
-                joinedload(Wish.wish_list),
-            )
-            .where(
-                Wish.user_id != current_user.id,
-                Wish.deleted_at.is_(None),
-                ~Wish.wish_list.has(WishList.archived_at.isnot(None)),
-            )
-            .order_by(desc(Wish.date_created), desc(Wish.desired))
-            .limit(30)
+def wish_mobile() -> Response | tuple[Response, int, Dict[str, str]]:
+    query = (
+        db.select(Wish)
+        .options(
+            joinedload(Wish.user),
+            selectinload(Wish.claims),
+            selectinload(Wish.co_wishers).joinedload(CoWishUser.user),
+            joinedload(Wish.wish_list),
         )
-        .scalars()
-        .all()
+        .where(
+            Wish.user_id != current_user.id,
+            Wish.deleted_at.is_(None),
+            ~Wish.wish_list.has(WishList.archived_at.isnot(None)),
+        )
+        .order_by(desc(Wish.date_created), desc(Wish.desired))
+        .limit(30)
     )
+    # Filtered here, so claimed wishes do not use up the 30 places
+    if request.form.get("only_available") == "true":
+        query = query.where(~Wish.claims.any(), ~Wish.guest_claim.has())
+    wishes = db.session.execute(query).scalars().all()
     return wishes_to_json(wishes)
 
 
