@@ -18,6 +18,7 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
+from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
@@ -46,6 +47,7 @@ class SharedWish:
     desired: bool
     claimed: bool
     claimed_by_guest: bool
+    deleted: bool
 
 
 @shared_bp.after_request
@@ -93,6 +95,7 @@ def _to_shared_wish(wish: Wish, guest_key: str | None, is_owner: bool) -> Shared
             and wish.guest_claim.guest_key == guest_key
             and not is_owner
         ),
+        deleted=wish.deleted_at is not None,
     )
 
 
@@ -107,15 +110,19 @@ def shared_list(token: str) -> str | Response | tuple[str, int]:
         # Users claim with their own account
         return redirect(url_for("wishlist.user", user_id=wish_list.user_id))
 
+    guest_key = request.cookies.get(GUEST_COOKIE)
+    visible = Wish.deleted_at.is_(None)
+    if guest_key and not is_owner:
+        # Guests must find out if a wish they have claimed is deleted
+        visible = or_(visible, Wish.guest_claim.has(GuestClaim.guest_key == guest_key))
     wishes: List[Wish] = list(
         db.session.scalars(
             db.select(Wish)
             .options(selectinload(Wish.claims))
-            .where(Wish.list_id == wish_list.id, Wish.deleted_at.is_(None))
+            .where(Wish.list_id == wish_list.id, visible)
             .order_by(Wish.desired.desc(), Wish.date_created.desc())
         )
     )
-    guest_key = request.cookies.get(GUEST_COOKIE)
     guest_name = (
         db.session.scalar(
             db.select(GuestClaim.guest_name)
