@@ -312,14 +312,6 @@ header {
     color: var(--color-gray-500);
     font-size: 0.9em;
   }
-
-  & .fa-layers-text {
-    font-weight: 900;
-    color: var(--color-gray-500);
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    font-size: 0.5em;
-  }
 }
 
 
