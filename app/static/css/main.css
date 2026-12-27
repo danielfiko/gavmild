@@ -226,6 +226,12 @@ header {
   }
 }
 
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 
 /* --- Layout: Sidebar --- */
 
@@ -1565,14 +1571,8 @@ body.hide-claimed-icons .wish-item--claimed {
   .header-nav li:first-of-type {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
     font-size: inherit;
     font-weight: inherit;
-
-    & i {
-      font-size: 1.3em;
-      color: var(--color-primary);
-    }
   }
 
   .site-logo {
