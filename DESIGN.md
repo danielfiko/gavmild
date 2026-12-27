@@ -1,6 +1,6 @@
 # Designguide for Gavmild
 
-Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/static/css/main.css`. Der koden ikke følger guiden ennå, står det under [Avvik i dag](#avvik-i-dag).
+Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/static/css/main.css`.
 
 ## Det viktigste
 
@@ -32,7 +32,7 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 |---|---|---|---|
 | Hoved | `btn btn-primary` | Handlingen skjemaet eller siden er til for | Lagre, Logg inn, Nytt ønske |
 | Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Mine lister, Logg ut, Avbryt, Arkiver nå |
-| Farlig | `btn btn-danger` (ny) | Sletter noe eller fjerner en tilkobling | Slett, Fjern tilkobling |
+| Farlig | `btn btn-danger` | Sletter noe eller fjerner en tilkobling | Slett, Fjern tilkobling |
 | Liten | legg til `btn-sm` | Knapper i tabellrader og lister | Løs, Forleng 7 dager |
 
 - `btn-danger` har hvit bakgrunn med tekst og ramme i `--color-error-text`. Da skiller den seg fra den røde hovedknappen.
@@ -75,25 +75,3 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 - Ikke fjern fokusrammen (`--focus-ring`).
 - Ikoner som er knapper, trenger `aria-label`.
 - Tekst skal ha kontrast på minst 4,5:1. Hvit tekst på `--color-primary` har 6,5:1.
-
-## Avvik i dag
-
-| Sted | Nå | Skal være |
-|---|---|---|
-| Dashboard: Lagre profil, Bytt passord | Blå | `btn-primary` |
-| Dashboard: Legg til sikkerhetsnøkkel, Koble til Telegram | Blå | `btn-secondary` |
-| Dashboard: Fjern tilkobling | Blå | `btn-danger` |
-| Sikkerhetsnøkkel: Lagre navn | Blå | `btn-primary` |
-| Logg inn, Opprett konto, Bytt passord | Uten knappeklasse | `btn-primary` |
-| Bekreftelsesvindu: Send, Avbryt | Uten knappeklasse | `btn-danger` ved sletting, ellers `btn-primary`, og `btn-secondary` |
-| Sikkerhetsnøkkel: Slett | Uten knappeklasse | `btn-danger` |
-| Lister: Forleng 7 dager, Bruk igjen | Blå | `btn-secondary` |
-| Toppmeny og sidemeny: Logg ut, Mine lister | Rød | `btn-secondary` |
-| Admin: Lagre endringer | Blå | `btn-primary` |
-| Admin: Generer lenke, Løs | Blå | `btn-secondary` |
-| Admin: Slett, Koble fra | Rød | `btn-danger` |
-| Admin: valgt forslagsfilter | Blå | `list-filter-pill active` |
-| `.form-error-text` | `--color-primary` | `--color-error-text` |
-| `.form-hint-text`, `.wished-by` | `--color-gray-500` | `--color-gray-700` |
-
-`btn-danger` finnes ikke i `main.css` ennå. Når avvikene er rettet, kan `btn-accent` og dette avsnittet fjernes.

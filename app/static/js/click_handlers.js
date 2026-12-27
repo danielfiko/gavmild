@@ -65,12 +65,14 @@ function editListItem() {
         var $innerDiv = $($(document.createElement('div')));
         $td1.append($innerDiv);
         var $deleteButton = $($(document.createElement('button')))
-            .addClass('delete')
+            .addClass('delete btn btn-danger btn-sm')
             .text('Slett')
             .on("click", function () {
                 showAlertModal({
                     title: "Slette nøkkel?",
                     message: "Sikkerhetsnøkkelen vil bli slettet for godt.",
+                    confirm_text: "Slett nøkkelen",
+                    danger: true,
                     send_callback: function () {
                         deleteCredential(entry_id, clicked, parent)
                     }
@@ -79,14 +81,14 @@ function editListItem() {
         $innerDiv.append($deleteButton);
         var $buttonsDiv = $($(document.createElement('div')));
         var $cancelButton = $($(document.createElement('button')))
-            .addClass('cancel')
+            .addClass('cancel btn btn-secondary btn-sm')
             .text('Avbryt')
             .on("click", function () {
                 clicked.trigger("click")
             });
 
         var $saveButton = $($(document.createElement('button')))
-            .addClass('save btn btn-accent')
+            .addClass('save btn btn-primary btn-sm')
             .text('Lagre')
             .on("click", function () {
                 updateCredentialName(
@@ -95,7 +97,7 @@ function editListItem() {
                     clicked.trigger("click")
                 )
             });
-        $buttonsDiv.append($cancelButton, $saveButton);
+        $buttonsDiv.append($saveButton, $cancelButton);
         $innerDiv.append($buttonsDiv);
 
         // Append the <td> elements to the <tr> element

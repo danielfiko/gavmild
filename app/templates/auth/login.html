@@ -34,7 +34,7 @@
                     {{ form.remember_me }}
                     {{ form.remember_me.label }}
                 </div>
-                {{ form.submit }}
+                {{ form.submit(class="btn btn-primary") }}
             </form>
             {% with messages = get_flashed_messages() %}
                 {% if messages %}

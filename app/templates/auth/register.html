@@ -20,7 +20,7 @@
                 {{ form.password }}
                 {{ form.date_of_birth.label }}
                 {{ form.date_of_birth }}
-                {{ form.submit }}
+                {{ form.submit(class="btn btn-primary") }}
             </form>
 
             <a href="{{url_for('auth.login')}}">Har du allerede en konto? Logg inn her.</a>

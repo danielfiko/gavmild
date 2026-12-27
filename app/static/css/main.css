@@ -143,7 +143,7 @@ h1 {
   font-size: var(--text-4xl);
 }
 
-select, input, textarea, button, .linkbutton {
+select, input, textarea, button {
   padding: 0.5rem 0.63rem;
   display: block;
   border: 1px solid var(--color-gray-300);
@@ -227,6 +227,7 @@ header {
 
   & button {
     max-width: 80%;
+    margin-block: 6px;
   }
 
   & > ul > li:not(:last-child) {
@@ -406,13 +407,18 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 }
 
 
-/* --- Components: Buttons --- */
+/* --- Components: Buttons (see DESIGN.md) --- */
 
 .btn {
-  border: none;
-  cursor: pointer;
+  display: inline-block;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
   transition: background-color var(--transition-fast);
 
   &:focus-visible {
@@ -424,33 +430,29 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 .btn-primary {
   background-color: var(--color-primary);
   color: var(--color-white);
-  padding: var(--space-3) var(--space-4);
-  text-align: center;
-  font-size: var(--text-base);
-  margin-block: 6px;
-  white-space: nowrap;
 
   &:hover {
     background-color: var(--color-primary-hover);
   }
 }
 
-.btn-accent {
-  background-color: var(--color-accent);
-  color: var(--color-white);
-
-  &:hover {
-    background-color: var(--color-accent-hover);
-  }
-}
-
 .btn-secondary {
   background-color: var(--color-gray-200);
   color: var(--color-gray-900);
-  border: 1px solid var(--color-gray-400);
+  border-color: var(--color-gray-400);
 
   &:hover {
     background-color: var(--color-gray-300);
+  }
+}
+
+.btn-danger {
+  background-color: var(--color-white);
+  color: var(--color-error-text);
+  border-color: var(--color-error-text);
+
+  &:hover {
+    background-color: var(--color-error-bg);
   }
 }
 
@@ -926,11 +928,8 @@ body.hide-claimed-icons .wish-item--claimed {
       padding: 2rem;
     }
 
-    & button, & a.linkbutton {
+    & .btn {
       margin: auto;
-      padding: 0.5rem 1rem;
-      background-color: var(--color-accent);
-      color: var(--color-white);
     }
   }
 
@@ -1006,7 +1005,6 @@ body.hide-claimed-icons .wish-item--claimed {
 
   & .btn {
     align-self: flex-start;
-    padding: 0.5rem 1rem;
   }
 }
 
@@ -1090,18 +1088,6 @@ body.hide-claimed-icons .wish-item--claimed {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-
-  & a {
-    padding: 0.4rem 0.8rem;
-    border-radius: var(--radius-sm);
-    text-decoration: none;
-    transition: background-color var(--transition-fast);
-
-    &:focus-visible {
-      outline: var(--focus-ring);
-      outline-offset: var(--focus-ring-offset);
-    }
-  }
 }
 
 .admin-actions {
@@ -1288,14 +1274,14 @@ body.hide-claimed-icons .wish-item--claimed {
 }
 
 .form-error-text {
-  color: var(--color-primary);
+  color: var(--color-error-text);
   margin-block-start: var(--space-2);
   font-size: var(--text-sm);
 }
 
 .form-hint-text {
   font-size: var(--text-sm);
-  color: var(--color-gray-500);
+  color: var(--color-gray-700);
   margin: 0 0 0.75rem 0;
 }
 

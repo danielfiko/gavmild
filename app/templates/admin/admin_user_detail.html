@@ -61,7 +61,7 @@
             </tbody>
         </table>
         <div class="dashboard-element-description">
-            <button type="submit" class="btn btn-accent btn-sm">Lagre endringer</button>
+            <button type="submit" class="btn btn-primary btn-sm">Lagre endringer</button>
         </div>
     </form>
 </div>
@@ -75,7 +75,7 @@
         <div>
             <form method="POST" action="{{ url_for('admin.user_reset_password', user_id=admin_user.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-accent btn-sm">Generer lenke</button>
+                <button type="submit" class="btn btn-secondary btn-sm">Generer lenke</button>
             </form>
         </div>
     </div>
