@@ -21,9 +21,7 @@
     {% if filter not in ("claimed", "user/%s" % current_user.id) and (not current_user.preferences or current_user.preferences.show_claims) %}
     <button type="button" id="only-available" class="btn btn-secondary" title="Vis bare ønsker som ingen har tatt" aria-pressed="false">Bare ledige</button>
     {% endif %}
-    <button id="toggle-claimed-icons" class="btn btn-secondary btn-icon" title="Vis eller skjul tatte ønsker" aria-label="Vis eller skjul tatte ønsker">
-        <i class="fa fa-eye"></i>
-    </button>
+    <button type="button" id="toggle-claimed-icons" class="btn btn-secondary" title="Skjul hvilke ønsker som er tatt" aria-pressed="false">Skjul merking</button>
 {% endblock %}
 {% block main_content %}
 {% if lists %}

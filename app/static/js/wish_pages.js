@@ -72,7 +72,7 @@ $(document).ready(function() {
 function setHideClaimed(hide) {
     localStorage.setItem('hideClaimed', hide);
     $('body').toggleClass('hide-claimed-icons', hide);
-    $('#toggle-claimed-icons i').toggleClass('fa-eye', !hide).toggleClass('fa-eye-slash', hide);
+    $('#toggle-claimed-icons').attr('aria-pressed', String(hide));
 }
 
 let only_available = false;

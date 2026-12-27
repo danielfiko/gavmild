@@ -1596,6 +1596,13 @@ body.hide-claimed-icons .wish-item--claimed {
   margin: 2rem;
 }
 
+/* The sorting gets its own line on phones, so the buttons fit together below it */
+@media only screen and (max-width: 480px) {
+  #order_by {
+    flex-basis: 100%;
+  }
+}
+
 /* --- Mobile Navigation --- */
 
 @media only screen and (max-width: 979px) {
