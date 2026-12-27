@@ -17,7 +17,7 @@ ABBREVIATED_NORWEGIAN_MONTHS = {
     2: "feb.",
     3: "mar.",
     4: "apr.",
-    5: "mai.",
+    5: "mai",
     6: "jun.",
     7: "jul.",
     8: "aug.",

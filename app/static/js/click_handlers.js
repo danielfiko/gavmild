@@ -38,7 +38,8 @@ function order_users_by() {
             } else {
                 avatar.text(user.first_name.charAt(0));
             }
-            var a = $('<a class="nav-link">').attr('href', user.path).append(avatar, document.createTextNode(user.first_name));
+            var birthday = $('<span class="nav-link-meta">').text(user.birthday);
+            var a = $('<a class="nav-link">').attr('href', user.path).append(avatar, document.createTextNode(user.first_name), birthday);
             if (user.path === location.pathname && !$('.sidebar-nav [aria-current]').length) {
                 a.attr('aria-current', 'page');
             }

@@ -297,6 +297,7 @@ header {
 
 .nav-link-meta {
   margin-inline-start: auto;
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 400;
   color: var(--color-gray-700);

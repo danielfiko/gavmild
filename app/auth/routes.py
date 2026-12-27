@@ -298,6 +298,7 @@ def set_order_by():
             "first_name": u.first_name,
             "path": url_for("wishlist.user", user_id=u.id),
             "profile_picture_url": u.profile_picture_url,
+            "birthday": u.birthday,
         }
         for u in get_users_ordered_by_settings()
     ]
