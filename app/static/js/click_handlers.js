@@ -34,7 +34,7 @@ function order_users_by() {
             var li = $('<li>');
             var avatar = $('<span class="avatar" aria-hidden="true">').text(user.first_name.charAt(0));
             var a = $('<a class="nav-link">').attr('href', user.path).append(avatar, document.createTextNode(user.first_name));
-            if (user.path === location.pathname) {
+            if (user.path === location.pathname && !$('.sidebar-nav [aria-current]').length) {
                 a.attr('aria-current', 'page');
             }
             li.append(a);

@@ -221,12 +221,12 @@ function renderActiveLists($section, active) {
         );
         var $actions = $('<div class="list-lifecycle-actions">');
         $actions.append(
-            $('<button class="btn btn-secondary btn-sm">')
+            $('<button class="btn btn-secondary">')
                 .text('Forleng 7 dager')
                 .on('click', function() { performListAction(list.id, 'extend'); })
         );
         $actions.append(
-            $('<button class="btn btn-secondary btn-sm">')
+            $('<button class="btn btn-secondary">')
                 .text('Arkiver nå')
                 .on('click', function() {
                     if (confirm('Arkiver listen nå? Eksisterende claimsbeholdes.')) {
@@ -257,7 +257,7 @@ function renderArchivedLists($section, archived) {
         $title.append('<i class="fa fa-chevron-down archived-list-chevron"></i>');
         var $actions = $('<div class="list-lifecycle-actions">');
         $actions.append(
-            $('<button class="btn btn-secondary btn-sm">')
+            $('<button class="btn btn-secondary">')
                 .text('Bruk igjen')
                 .on('click', function(event) {
                     event.stopPropagation();
@@ -265,7 +265,7 @@ function renderArchivedLists($section, archived) {
                 })
         );
         $actions.append(
-            $('<button class="btn btn-secondary btn-sm">')
+            $('<button class="btn btn-secondary">')
                 .text('Gjenopprett liste')
                 .on('click', function(event) {
                     event.stopPropagation();

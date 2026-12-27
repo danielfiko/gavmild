@@ -144,44 +144,6 @@ details.admin-generate-image {
 }
 
 
-/* --- Modal: Claim Button --- */
-
-.modal-right .claim-button {
-  background-color: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 1em;
-
-  & i {
-    font-size: 2em;
-    color: var(--color-claim);
-    margin-inline-end: 5px;
-    transition: color var(--transition-fast) 100ms;
-  }
-
-  &:hover i {
-    color: var(--color-success);
-  }
-
-  &.unclaim i {
-    color: var(--color-success);
-  }
-
-  &.unclaim:hover i {
-    color: var(--color-claim);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-}
-
-button.claim-button i, button.claim-button span {
-  vertical-align: middle;
-}
-
-
 /* --- Modal: View Content --- */
 
 .modal-right .wish-description {
@@ -335,10 +297,6 @@ label[for="co_wisher"] {
   color: var(--color-gray-700);
 }
 
-.modal-btn-close-msg {
-  cursor: pointer;
-}
-
 
 /* --- Modal: Flash Message --- */
 
@@ -351,16 +309,6 @@ label[for="co_wisher"] {
   width: 80vw;
   background-color: var(--color-success);
   border-radius: 50%;
-}
-
-.modal-btn-close-msg {
-  background-color: var(--color-white);
-  color: var(--color-gray-900);
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--text-lg);
-  border-top: 2px solid var(--color-primary);
-  border-bottom: 2px solid var(--color-primary);
-  border-radius: 0;
 }
 
 
@@ -537,33 +485,6 @@ h2.wish-list {
   width: 0;
   height: 0;
   pointer-events: none;
-}
-
-.template-pill {
-  cursor: pointer;
-  padding: 5px 14px;
-  border: 2px solid var(--color-gray-300);
-  border-radius: 20px;
-  font-size: 0.85em;
-  white-space: nowrap;
-  user-select: none;
-  display: inline-block;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-
-  &:hover {
-    border-color: var(--color-gray-500);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-}
-
-.template-radio:checked + .template-pill {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary);
-  color: var(--color-white);
 }
 
 

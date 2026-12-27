@@ -164,8 +164,7 @@ function animateWishAdded(title, img) {
     $modal.append('<p>lagt til din ønskeliste</p>');
     $(".modal-left img").attr("src", img)
     $(".modal-left p").css("padding-bottom", "30px");
-    $modal.append('<button class="modal-btn-close-msg close-modal-btn">Lukk</button>');
-    //$(".modal-btn-close-msg").click(function() {hideModalAndUpdateUrl()});
+    $modal.append('<button class="btn btn-secondary close-modal-btn">Lukk</button>');
 }
 
 function addWishUser() {

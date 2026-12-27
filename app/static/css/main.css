@@ -16,10 +16,6 @@
   --color-accent-hover: #2550a8;
   --color-accent-dark: #2d4b87;            /* darker blue for login links, webauthn */
 
-  /* Claim button states (dark navy to light blue) */
-  --color-claim: #002f65;
-  --color-claim-hover: #779ac1;
-
   /* Semantic: Status feedback */
   --color-success: #3A7734;                /* claimed icon, success accent */
   --color-success-bg: #a8e9c0;            /* message-box, label background */
@@ -94,6 +90,7 @@
   /* Layout */
   --max-width: 1200px;
   --content-header-height: 48px;           /* desktop */
+  --control-height: 40px;                  /* buttons, selects, inputs, filters */
 
   /* Focus ring (shared by buttons, links, pills) */
   --focus-ring: 2px solid var(--color-accent);
@@ -152,12 +149,24 @@ select, input, textarea, button {
   border-radius: var(--radius-sm);
   resize: none;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
+  color: inherit;
 
   &:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 1px;
   }
+}
+
+/* Same height and look as .btn. :where() lets classes override it. */
+:where(select, input:not([type="checkbox"], [type="radio"])) {
+  min-height: var(--control-height);
+  background-color: var(--color-white);
+}
+
+select {
+  padding-block: 0;
+  border-color: var(--color-gray-400);
 }
 
 
@@ -326,9 +335,9 @@ main {
 #content-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
-  margin-block-end: 1.6rem;
+  margin-block-end: var(--space-4);
 
   & h1 {
     margin-inline-end: auto;
@@ -452,8 +461,12 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 /* --- Components: Buttons (see DESIGN.md) --- */
 
 .btn {
-  display: inline-block;
-  padding: var(--space-3) var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
@@ -479,12 +492,12 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
 }
 
 .btn-secondary {
-  background-color: var(--color-gray-200);
+  background-color: var(--color-white);
   color: var(--color-gray-900);
   border-color: var(--color-gray-400);
 
   &:hover {
-    background-color: var(--color-gray-300);
+    background-color: var(--color-gray-200);
   }
 }
 
@@ -498,9 +511,17 @@ footer input[type="checkbox"]:checked ~ .hamburger-lines {
   }
 }
 
+/* Only for table rows */
 .btn-sm {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* A button with only an icon. Needs aria-label. */
+.btn-icon {
+  width: var(--control-height);
+  padding-inline: 0;
 }
 
 
@@ -607,33 +628,39 @@ input.chk-btn {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block-end: 1.2rem;
+  margin-block-end: var(--space-4);
 }
 
-.list-filter-pill {
-  background: none;
-  border: 2px solid var(--color-gray-300);
-  border-radius: 20px;
-  padding: var(--space-1) 14px;
-  font-size: 0.9em;
+/* Looks like .btn-secondary, and like the current page in the menu when active */
+.list-filter-pill, .template-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-gray-400);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white);
+  font-size: var(--text-base);
+  white-space: nowrap;
   cursor: pointer;
-  font-family: inherit;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 
-  &:hover:not(.active) {
-    border-color: var(--color-gray-500);
-  }
-
-  &.active {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary);
-    color: var(--color-white);
+  &:hover {
+    background-color: var(--color-gray-200);
   }
 
   &:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
   }
+}
+
+.list-filter-pill.active,
+.template-radio:checked + .template-pill,
+.btn[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 
@@ -797,23 +824,6 @@ body.hide-claimed-icons .wish-item--claimed {
   opacity: 1;
 }
 
-.toggle-claimed-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.3em;
-  color: var(--color-claim);
-  padding: 0 var(--space-1);
-
-  &:hover {
-    color: var(--color-claim-hover);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-}
 
 .co-wisher-list {
   & a {
@@ -964,16 +974,6 @@ body.hide-claimed-icons .wish-item--claimed {
 
   & p {
     white-space: nowrap;
-  }
-}
-
-.webauth-button {
-  font-size: var(--text-lg);
-  color: var(--color-accent-dark);
-  margin: 0;
-
-  & i {
-    font-size: var(--text-lg);
   }
 }
 
@@ -1197,6 +1197,10 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
+.dashboard-element > form > .dashboard-element-description {
+  padding: var(--space-4) 2rem;
+}
+
 .admin-filter-buttons {
   display: flex;
   gap: 0.5rem;
@@ -1323,9 +1327,9 @@ body.hide-claimed-icons .wish-item--claimed {
   }
 }
 
-.claim-status-select {
+.wish-item .claim-status-select {
+  width: 100%;
   margin-block-start: var(--space-2);
-  max-width: 180px;
 }
 
 .reuse-list-modal {
@@ -1465,7 +1469,6 @@ body.hide-claimed-icons .wish-item--claimed {
 
   #content-header {
     min-height: var(--content-header-height);
-    margin-block-end: var(--space-4);
   }
 
   .container {

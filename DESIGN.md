@@ -4,7 +4,7 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 
 ## Det viktigste
 
-1. **Knapper er røde eller grå.** Rød er handlingen vi venter at brukeren tar. Grå er alt annet.
+1. **Knapper er røde eller hvite.** Rød er handlingen vi venter at brukeren tar. Hvit med grå ramme er alt annet.
 2. **Blått er ikke en knappefarge.** Blått betyr lenke, fokus eller informasjon.
 3. **Høyst én rød knapp per skjema, kort eller modal.**
 4. **Bruk variablene.** Ikke skriv fargekoder rett i regler, maler eller JavaScript.
@@ -13,7 +13,7 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 
 | Rolle | Variabel | Brukes til |
 |---|---|---|
-| Merkefarge | `--color-primary` | Hovedknapper, bunnlinja på mobil, valgt filter |
+| Merkefarge | `--color-primary` | Hovedknapper, bunnlinja på mobil, valgt filter og valgt side |
 | Lenke og fokus | `--color-accent` | Lenker, brødsmuler, fokusramme |
 | Suksess | `--color-success-*` | Meldinger, «Aktivert», tatte ønsker |
 | Feil og sletting | `--color-error-*` | Feilmeldinger, sletteknapper |
@@ -31,10 +31,13 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 | Type | Klasse | Når | Eksempler |
 |---|---|---|---|
 | Hoved | `btn btn-primary` | Handlingen skjemaet eller siden er til for | Lagre, Logg inn, Nytt ønske |
-| Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Ny liste, Logg ut, Avbryt, Arkiver nå |
+| Sekundær | `btn btn-secondary` | Andre valg, og Avbryt | Ny liste, Logg ut, Avbryt, Velg flere |
 | Farlig | `btn btn-danger` | Sletter noe eller fjerner en tilkobling | Slett, Fjern tilkobling |
-| Liten | legg til `btn-sm` | Knapper i tabellrader og lister | Løs, Forleng 7 dager |
+| Ikon | legg til `btn-icon` | Knapper med bare et ikon | Vis eller skjul tatte ønsker |
+| Liten | legg til `btn-sm` | Bare knapper i tabellrader | Løs, Koble fra |
 
+- Knapper, valgmenyer, tekstfelt og filtre har samme høyde (`--control-height`), hjørner (`--radius-sm`), skriftstørrelse og 1 px ramme. Ikke lag egne størrelser.
+- Filtre (`list-filter-pill`) og knapper som er slått på (`aria-pressed="true"`), er lys røde med rød tekst, som valgt side i menyen.
 - `btn-danger` har hvit bakgrunn med tekst og ramme i `--color-error-text`. Da skiller den seg fra den røde hovedknappen.
 - Sletting som kan angres, skjer med en gang. En `toast` nederst sier hva som skjedde, og har knappen «Angre».
 - Sletting som ikke kan angres, skal bekreftes. Knappen i bekreftelsen sier hva som skjer: «Slett nøkkelen», ikke «OK».
@@ -47,8 +50,6 @@ Denne guiden sier hvordan sidene skal se ut. Den bygger på variablene i `app/st
 <button type="submit" class="btn btn-primary">Lagre profil</button>
 <button type="button" class="btn btn-secondary">Avbryt</button>
 ```
-
-«Ta ønsket» i ønskevinduet er en ikonknapp med egen stil (`claim-button`) og følger ikke tabellen.
 
 ## Tekst
 

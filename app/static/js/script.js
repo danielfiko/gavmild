@@ -225,7 +225,7 @@ function showToast(message, options = {}) {
     }
     $toast.append($("<span>").text(message));
     if (options.action) {
-        $('<button type="button" class="btn btn-secondary btn-sm">')
+        $('<button type="button" class="btn btn-secondary">')
             .text(options.action_text)
             .on("click", function() {
                 $toast.remove();

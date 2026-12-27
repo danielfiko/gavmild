@@ -42,12 +42,7 @@ data-path-open="/wish/{{ wish.id }}"
         {{ claimform.claimed_action }}
 
         {% if wish.is_claimed_by_user(current_user.id) %}
-            <button class="claim-button unclaim" id="claim_btn" name="claim_btn" type="submit">
-                <i class="fa-regular fa-circle-check icon-blue"></i><span>Ikke ta ønsket</span>
-            </button><!--
-            <button class="claim-button unclaim btn btn-primary" id="claim_btn" name="claim_btn" type="submit">
-                <i class="fas fa-gift"></i><span>Ikke ta ønske</span>
-            </button>-->
+            <button class="btn btn-secondary" id="claim_btn" name="claim_btn" type="submit">Ikke ta ønsket</button>
         {% endif %}
 
         {% if wish.claims and current_user.preferences.show_claims %}
@@ -59,12 +54,7 @@ data-path-open="/wish/{{ wish.id }}"
         {% endif %}
 
         {% if not wish.claims and current_user.preferences.show_claims and (not wish.wish_list or not wish.wish_list.archived_at) %}
-            <button class="claim-button" id="claim_btn" name="claim_btn" type="submit">
-                <i class="fa-regular fa-circle-check icon-blue"></i><span>Ta ønsket</span>
-            </button><!--
-            <button class="claim-button btn btn-primary" id="claim_btn" name="claim_btn" type="submit">
-                <i class="fas fa-gift"></i><span>Ta ønske</span>
-            </button>-->
+            <button class="btn btn-primary" id="claim_btn" name="claim_btn" type="submit">Ta ønsket</button>
         {% endif %}
         {% if wish.wish_list and wish.wish_list.archived_at %}
             <p class="form-hint-text">
