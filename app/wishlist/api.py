@@ -393,7 +393,6 @@ def claimed():
                 .join(Wish.claims)
                 .where(
                     ClaimedWish.user_id == current_user.id,
-                    Wish.deleted_at.is_(None),
                 )
                 .order_by(ClaimedWish.date.desc())
             )
@@ -573,6 +572,7 @@ def wishes_to_json(wishes):
                 "list_archived": bool(
                     whs.wish_list and whs.wish_list.archived_at is not None
                 ),
+                "deleted": whs.deleted_at is not None,
                 "claim_status": next(
                     (
                         claim.status
