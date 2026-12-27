@@ -13,8 +13,9 @@ from app.wishlist.models import ARCHIVE_GRACE_DAYS, Wish, WishList
 logger = logging.getLogger(__name__)
 
 _DEFAULT_IMG_SUFFIXES = ("gift-default.png",)
-_GENERATE_BATCH_SIZE = 5
+_GENERATE_BATCH_SIZE = 1
 _IMG_BROKEN_THRESHOLD_HOURS = 24
+_IMG_GENERATION_RETRY_HOURS = 1
 _HEAD_TIMEOUT_SECONDS = 5
 
 
@@ -84,6 +85,7 @@ def _replace_image(wish: Wish) -> None:
     filename = os.path.basename(file_path)
     wish.img_url = f"/static/img/generated_images/{filename}"
     wish.img_broken_since = None
+    wish.img_generation_attempted_at = None
     logger.info("Generated image for wish id=%d.", wish.id)
 
 
@@ -118,6 +120,14 @@ def _verify_broken_images() -> None:
                 db.session.commit()
                 logger.info("Broken image recovered for wish id=%d.", wish.id)
             elif wish.img_broken_since.replace(tzinfo=timezone.utc) <= threshold:
+                if (
+                    wish.img_generation_attempted_at is not None
+                    and wish.img_generation_attempted_at.replace(tzinfo=timezone.utc)
+                    > now - timedelta(hours=_IMG_GENERATION_RETRY_HOURS)
+                ):
+                    continue
+                wish.img_generation_attempted_at = now
+                db.session.commit()
                 _replace_image(wish)
                 db.session.commit()
             # else: still broken but within threshold — leave as-is
@@ -128,6 +138,9 @@ def _verify_broken_images() -> None:
 
 def _generate_for_missing_images() -> None:
     """Pass B: generate images for wishes with no image or a placeholder."""
+    retry_cutoff = datetime.now(timezone.utc) - timedelta(
+        hours=_IMG_GENERATION_RETRY_HOURS
+    )
     default_conditions = [
         Wish.img_url.is_(None),
         *[Wish.img_url.endswith(suffix) for suffix in _DEFAULT_IMG_SUFFIXES],
@@ -141,6 +154,10 @@ def _generate_for_missing_images() -> None:
                     Wish.deleted_at.is_(None),
                     or_(Wish.list_id.is_(None), WishList.archived_at.is_(None)),
                     or_(*default_conditions),
+                    or_(
+                        Wish.img_generation_attempted_at.is_(None),
+                        Wish.img_generation_attempted_at <= retry_cutoff,
+                    ),
                 )
                 .limit(_GENERATE_BATCH_SIZE)
             )
@@ -152,9 +169,15 @@ def _generate_for_missing_images() -> None:
         return
 
     for wish in wishes:
+        wish.img_generation_attempted_at = datetime.now(timezone.utc)
+        db.session.commit()
         try:
             _replace_image(wish)
             db.session.commit()
         except Exception:
             db.session.rollback()
-            logger.exception("Failed to generate image for wish id=%d.", wish.id)
+            logger.exception(
+                "Failed to generate image for wish id=%d; retry cooldown is %d hour(s).",
+                wish.id,
+                _IMG_GENERATION_RETRY_HOURS,
+            )

@@ -101,6 +101,16 @@ def create_app(config_class: type | None = None):
                 )
                 conn.commit()
 
+        if "img_generation_attempted_at" not in existing_wish_columns:
+            with db.engine.connect() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE wish ADD COLUMN "
+                        "img_generation_attempted_at DATETIME NULL"
+                    )
+                )
+                conn.commit()
+
         existing_claim_columns = [
             col["name"] for col in inspector.get_columns("claimed_wish")
         ]
@@ -147,13 +157,15 @@ def create_app(config_class: type | None = None):
             if active_list is None:
                 birthday = _u.date_of_birth.replace(year=current_year, tzinfo=_tz.utc)
                 if birthday <= datetime.now(_tz.utc):
+                    title = f"Jul {current_year}"
                     expires_at = calculate_expires_at("christmas", _u)
                 else:
+                    title = f"Bursdag {current_year}"
                     expires_at = birthday
                 inbox = _WishList(
                     user_id=_u.id,
-                    title="Innboks",
-                    template="custom",
+                    title=title,
+                    template="birthday",
                     expires_at=expires_at,
                 )
                 db.session.add(inbox)
