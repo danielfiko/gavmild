@@ -20,8 +20,8 @@
     {# Your own list never shows claims, and on "claimed" every wish is claimed #}
     {% if filter not in ("claimed", "user/%s" % current_user.id) and (not current_user.preferences or current_user.preferences.show_claims) %}
     <select id="claim-view" aria-label="Tatte ønsker">
-        <option value="all">Alle ønsker</option>
-        <option value="available">Bare ledige ønsker</option>
+        <option value="all">Vis alle ønsker</option>
+        <option value="available">Vis ledige ønsker</option>
         <option value="hidden">Skjul hva som er tatt</option>
     </select>
     {% endif %}
