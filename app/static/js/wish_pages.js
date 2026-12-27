@@ -166,8 +166,10 @@ function appendWishesToMain(wishes, columns) {
     });
     // $(".wish-item").click(function() {  });
     $(".wish-item").on("click", function(event) {
-        // Check if the clicked element is not an anchor (a) tag
-        if (!$(event.target).is("a")) {
+        if (
+            !$(event.target).is("a") &&
+            !$(event.target).closest("select, button, input, label").length
+        ) {
             loadModal("/api/wish/" + this.id);
         }
     });
