@@ -102,7 +102,10 @@ function appendWishesToMain(wishes, columns) {
         $(".wishes-list").append('<div class="wish-column" />')
     }
     $.each(wishes, function(index, wish){
-        let $div = $("<div>").attr({"class":"wish-item" + (wish.claimed ? " wish-item--claimed" : ""), "id": wish.id}).appendTo(".wish-column:nth-child("+current_column+")");
+        let $div = $("<div>").attr({"class":"wish-item" + (wish.claimed ? " wish-item--claimed" : "") + (wish.deleted ? " wish-item--deleted" : ""), "id": wish.id}).appendTo(".wish-column:nth-child("+current_column+")");
+        if (wish.deleted) {
+            $div.append($('<span class="wish-deleted-badge">').text('Slettet'));
+        }
         if (wish.own && $("#select-wishes").length) {
             $('<input type="checkbox" class="wish-select">')
                 .val(wish.id)
@@ -180,6 +183,7 @@ function appendWishesToMain(wishes, columns) {
             return;
         }
         if (
+            !$(this).hasClass("wish-item--deleted") &&
             !$(event.target).is("a") &&
             !$(event.target).closest("select, button, input, label").length
         ) {

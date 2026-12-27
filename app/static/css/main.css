@@ -835,6 +835,24 @@ input.chk-btn {
   }
 }
 
+.wish-item--deleted {
+  border: 2px solid var(--color-error-border);
+  opacity: 0.7;
+}
+
+.wish-deleted-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  width: fit-content;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-error-text);
+  color: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 body.hide-claimed-icons .wish-icons .icon-green {
   display: none;
 }
