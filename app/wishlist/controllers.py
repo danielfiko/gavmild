@@ -140,6 +140,7 @@ def get_report_dead_link_modal(wish_id):
         title="Rapporter død lenke?",
         message=f"Det blir sendt en melding til {wish.user.first_name} om at lenken ikke fungerer.",
         buttons="confirm",
+        confirm_text="Send melding",
     )
 
 
