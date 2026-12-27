@@ -61,6 +61,39 @@ def test_claimed_wishes_remain_visible_after_archive(
     assert response.json[0]["claim_status"] == "given"
 
 
+def test_deleted_claimed_wishes_remain_visible_and_are_marked_deleted(
+    app: Flask,
+    logged_in_client: FlaskClient,
+    sample_user: User,
+    other_user: User,
+) -> None:
+    wish_list = WishList(
+        user_id=other_user.id,
+        title="Active event",
+        expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+    )
+    db.session.add(wish_list)
+    db.session.commit()
+    wish = _make_wish(owner=other_user, wish_list=wish_list, title="Deleted wish")
+    wish.deleted_at = datetime.now(timezone.utc)
+    db.session.add(
+        ClaimedWish(
+            wish_id=wish.id,
+            user_id=sample_user.id,
+            quantity=1,
+            status="purchased",
+        )
+    )
+    db.session.commit()
+
+    response = logged_in_client.post("/api/wish/claimed")
+
+    assert response.status_code == 200
+    assert response.json[0]["id"] == wish.id
+    assert response.json[0]["deleted"] is True
+    assert response.json[0]["claim_status"] == "purchased"
+
+
 def test_claimed_wishes_are_sorted_by_most_recent_claim(
     app: Flask,
     logged_in_client: FlaskClient,
