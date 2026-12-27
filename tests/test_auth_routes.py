@@ -101,6 +101,10 @@ class TestRegisterApi:
         )
         assert response.status_code == 302
         assert "login" in response.headers.get("Location", "")
+        user: User = _db.session.execute(
+            _db.select(User).where(User.email == "newperson@example.com")
+        ).scalar_one()
+        assert user.preferences.show_claims is True
 
     def test_duplicate_email_returns_error_text(
         self, client: FlaskClient, sample_user: User
