@@ -390,10 +390,12 @@ def claimed():
                     selectinload(Wish.co_wishers).joinedload(CoWishUser.user),
                     joinedload(Wish.wish_list),
                 )
+                .join(Wish.claims)
                 .where(
-                    Wish.claims.any(ClaimedWish.user_id == current_user.id),
+                    ClaimedWish.user_id == current_user.id,
                     Wish.deleted_at.is_(None),
                 )
+                .order_by(ClaimedWish.date.desc())
             )
             .scalars()
             .all()
