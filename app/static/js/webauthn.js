@@ -111,6 +111,16 @@ async function handleLogin() {
         if (error.name !== 'NotAllowedError') {
             console.error('WebAuthn authentication failed', error);
         }
-        showWebAuthnError('Innloggingen mislyktes eller ble avbrutt.');
+        if (error.name === 'NotAllowedError' || error.name === 'AbortError') {
+            showWebAuthnError(
+                'Ingen passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
+            );
+        } else if (error.name === 'SecurityError') {
+            showWebAuthnError(
+                'Nettleseren avviste sikkerhetsnøkkelen. Prøv en oppdatert nettleser.'
+            );
+        } else {
+            showWebAuthnError('Innloggingen mislyktes eller ble avbrutt.');
+        }
     }
 }

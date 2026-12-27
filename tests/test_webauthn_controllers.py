@@ -280,6 +280,49 @@ class TestAuthentication:
         assert response.status_code == 200
         assert response.json["verified"] is True
 
+    def test_discoverable_verification_uses_credential_owner(
+        self,
+        webauthn_app: Flask,
+        client: FlaskClient,
+        sample_user: User,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        stored_credential = WebauthnCredential(
+            id=b"discoverable-credential-id",
+            public_key=b"public-key",
+            user_handle=(b"\x12" * 30).hex(),
+            rp_user_id=sample_user.id,
+            sign_count=1,
+            transports="internal",
+        )
+        db.session.add(stored_credential)
+        db.session.commit()
+        credential = SimpleNamespace(
+            raw_id=stored_credential.id,
+            response=SimpleNamespace(user_handle=None),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.parse_authentication_credential_json",
+            Mock(return_value=credential),
+        )
+        monkeypatch.setattr(
+            "app.webauthn.controllers.verify_authentication_response",
+            Mock(return_value=SimpleNamespace(new_sign_count=2)),
+        )
+        with client.session_transaction() as session:
+            session["webauthn_authentication_challenge"] = b"challenge".hex()
+            session["webauthn_authentication_started_at"] = time.time()
+
+        response = client.post(
+            "/webauthn/authentication-verification",
+            json={"id": "discoverable-credential"},
+        )
+
+        assert response.status_code == 200
+        assert response.json["verified"] is True
+        with client.session_transaction() as session:
+            assert session["_user_id"] == str(sample_user.id)
+
     def test_email_bound_verification_does_not_require_matching_user_handle(
         self,
         webauthn_app: Flask,
