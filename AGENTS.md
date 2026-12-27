@@ -52,6 +52,7 @@ docker compose exec service_name bash # Open a bash shell in a running service c
 - Follow existing Flask blueprint pattern used across modules.
 - Prefer explicit, readable controller logic over clever abstractions.
 - Keep template, JS, and CSS changes scoped to the feature being modified.
+- Follow `DESIGN.md` for colors, buttons, forms, and UI text.
 - Preserve current naming and route conventions in each blueprint.
 - Prefer existing dependencies over adding new ones when possible.
 - For complex code, always consider using third-party libraries instead of writing new code that has to be maintained.
