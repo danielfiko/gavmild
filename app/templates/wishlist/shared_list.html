@@ -1,0 +1,64 @@
+{% extends "layouts/base.html" %}
+{% block head %}
+<meta name="robots" content="noindex, nofollow">
+<script src="{{ url_for('static', filename='js/shared_list.js') }}"></script>
+{% endblock %}
+{% block body %}
+<main class="shared-list">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" class="site-logo" alt="Gavmild">
+    <h1>{{ page_title }}: {{ wish_list.title }}</h1>
+    {% if is_owner %}
+    <p class="message-box message-box-info">Slik ser gjestene listen din. De ser også hva som er tatt, men det viser vi ikke til deg.</p>
+    {% else %}
+    <p class="shared-list-intro">
+        Ta et ønske hvis du vil gi det bort, så unngår dere å kjøpe det samme.
+        Du trenger ingen konto. {{ owner_name }} får ikke vite hva som er tatt.
+    </p>
+    {% endif %}
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="message-box message-box-{{ category }}" role="alert">{{ message }}</p>
+    {% endfor %}
+    <div class="shared-wishes">
+        {% for wish in wishes %}
+        <article id="onske-{{ wish.id }}" class="shared-wish{% if wish.claimed and not wish.claimed_by_guest %} shared-wish--claimed{% endif %}">
+            <img src="{{ wish.img_url }}" alt="" loading="lazy">
+            <h2>{{ wish.title }}</h2>
+            {% if wish.desired %}
+            <p><i class="fa-solid fa-star icon-gold" aria-hidden="true"></i> Høyt på ønskelisten</p>
+            {% endif %}
+            {% if wish.price or wish.quantity > 1 %}
+            <p>{% if wish.price %}{{ wish.price }} kr{% endif %}{% if wish.price and wish.quantity > 1 %}, {% endif %}{% if wish.quantity > 1 %}ønsker seg {{ wish.quantity }} stk.{% endif %}</p>
+            {% endif %}
+            {% if wish.description %}
+            <p>{{ wish.description }}</p>
+            {% endif %}
+            {% if wish.url %}
+            <a href="{{ wish.url }}" class="link-accent" target="_blank" rel="noopener noreferrer">Se hos {{ wish.domain }}</a>
+            {% endif %}
+            {% if wish.claimed_by_guest %}
+            <span class="label label-green">Du har tatt dette ønsket</span>
+            <form action="{{ url_for('shared.unclaim', token=token, wish_id=wish.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-secondary">Ikke ta ønsket</button>
+            </form>
+            {% elif wish.claimed %}
+            <span class="label label-green">Tatt</span>
+            {% elif not is_owner %}
+            <details class="shared-claim" name="claim">
+                <summary class="btn btn-secondary">Ta ønsket</summary>
+                <form action="{{ url_for('shared.claim', token=token, wish_id=wish.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="guest-name-{{ wish.id }}">{{ form.guest_name.label.text }}</label>
+                    {{ form.guest_name(id="guest-name-%s" % wish.id, value=guest_name, autocomplete="name", **{"aria-describedby": "guest-hint-%s" % wish.id}) }}
+                    <p id="guest-hint-{{ wish.id }}" class="form-hint-text">Andre med konto på Gavmild kan se navnet, men ikke {{ owner_name }}. Du kan angre senere i samme nettleser.</p>
+                    <button type="submit" class="btn btn-primary">Ta ønsket</button>
+                </form>
+            </details>
+            {% endif %}
+        </article>
+        {% else %}
+        <p>Listen er tom foreløpig.</p>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}

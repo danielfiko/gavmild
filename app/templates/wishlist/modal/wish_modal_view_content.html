@@ -45,15 +45,16 @@ data-path-open="/wish/{{ wish.id }}"
             <button class="btn btn-secondary" id="claim_btn" name="claim_btn" type="submit">Ikke ta ønsket</button>
         {% endif %}
 
-        {% if wish.claims and current_user.preferences.show_claims %}
+        {% if wish.is_claimed and current_user.preferences.show_claims %}
             <p>Tatt av
                 {% for claim in wish.claims %}
                     {{ claim.user.first_name }}
                 {% endfor %}
+                {% if wish.guest_claim %}{{ wish.guest_claim.guest_name }} (gjest){% endif %}
             </p>
         {% endif %}
 
-        {% if not wish.claims and current_user.preferences.show_claims and (not wish.wish_list or not wish.wish_list.archived_at) %}
+        {% if not wish.is_claimed and current_user.preferences.show_claims and (not wish.wish_list or not wish.wish_list.archived_at) %}
             <button class="btn btn-primary" id="claim_btn" name="claim_btn" type="submit">Ta ønsket</button>
         {% endif %}
         {% if wish.wish_list and wish.wish_list.archived_at %}

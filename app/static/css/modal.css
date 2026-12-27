@@ -604,3 +604,44 @@ h2.wish-list {
     }
   }
 }
+
+
+/* --- Modal: Share Lists --- */
+
+.share-lists {
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+
+  & h2 {
+    font-size: var(--text-2xl);
+  }
+
+  & ul {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+  }
+
+  & li {
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-gray-300);
+  }
+
+  & h3 {
+    margin-block-end: var(--space-2);
+    font-size: var(--text-md);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  & input {
+    width: 100%;
+    margin-block-end: var(--space-2);
+  }
+}
+
+.share-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

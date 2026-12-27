@@ -1,6 +1,7 @@
 # TODO: This file is 300+ lines. Consider splitting into separate modules: wish CRUD, list management, prisjakt integration, JSON serialization.
 import logging
 import os
+import secrets
 import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
@@ -269,7 +270,7 @@ def move_wishes() -> Response | tuple[Response, int]:
 def claim():
     form = AjaxForm()
     if form.validate():
-        wish = db.session.get(Wish, form.claimed_wish_id.data)
+        wish = Wish.get_locked_for_claim(wish_id=form.claimed_wish_id.data)
         if wish is None:
             abort(404)
         existing_claim = next(
@@ -278,7 +279,7 @@ def claim():
         if existing_claim is not None:
             db.session.delete(existing_claim)
         elif (
-            not wish.claims
+            not wish.is_claimed
             and wish.user_id != current_user.id
             and (wish.wish_list is None or wish.wish_list.archived_at is None)
         ):
@@ -557,7 +558,7 @@ def wishes_to_json(wishes):
                 "id": whs.id,
                 "own": whs.user_id == current_user.id,
                 "claimed": True
-                if whs.claims and whs.user_id != current_user.id and show_claims
+                if whs.is_claimed and whs.user_id != current_user.id and show_claims
                 else False,
                 "img_url": whs.img_url,
                 "first_name": whs.user.first_name,
@@ -741,6 +742,50 @@ def get_user_lists():
     return jsonify({"active": active, "archived": archived})
 
 
+@api_bp.get("/lists/share-modal")
+@api_login_required
+def share_lists_modal() -> str:
+    return render_template(
+        "wishlist/modal/share_lists_modal.html",
+        lists=WishList.get_active_lists(current_user.id),
+    )
+
+
+@api_bp.route("/lists/<int:list_id>/share", methods=["POST", "DELETE"])
+@api_login_required
+def share_list(list_id: int) -> Response | tuple[Response, int]:
+    """Turn the guest link on (POST) or off (DELETE).
+
+    A link that is turned off never works again. Claims made by guests are kept.
+    """
+    wish_list = db.session.get(WishList, list_id)
+    if wish_list is None:
+        abort(404)
+    if wish_list.user_id != current_user.id:
+        abort(403)
+
+    if request.method == "DELETE":
+        wish_list.share_token = None
+    elif wish_list.archived_at is not None:
+        return jsonify({"error": "Arkiverte lister kan ikke deles."}), 409
+    elif wish_list.share_token is None:
+        wish_list.share_token = secrets.token_urlsafe(32)
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        logging.exception("Failed to change sharing of wish list %d.", list_id)
+        return jsonify({"error": "Kunne ikke endre delingen. Prøv igjen."}), 500
+    # The browser adds the domain, because the app does not know its public address
+    path = (
+        url_for("shared.shared_list", token=wish_list.share_token)
+        if wish_list.share_token
+        else None
+    )
+    return jsonify({"path": path})
+
+
 @api_bp.post("/lists/<int:list_id>/action")
 @api_login_required
 def list_action(list_id: int) -> Response:
@@ -868,7 +913,7 @@ def reuse_wish_list(list_id: int) -> Response:
         integer_ids = [wish_id for wish_id in selected_ids if isinstance(wish_id, int)]
         query = query.where(Wish.id.in_(integer_ids)) if integer_ids else query
     if not include_claimed:
-        query = query.where(~Wish.claims.any())
+        query = query.where(~Wish.claims.any(), ~Wish.guest_claim.has())
     wishes = db.session.execute(query).scalars().all()
 
     for wish in wishes:
@@ -1048,8 +1093,8 @@ def _archived_wish_to_json(wish: Wish) -> dict:
         "base_url": "{0.netloc}".format(urlsplit(wish.url)) if wish.url else "",
         "price": f"{wish.price:,}".replace(",", " ") if wish.price else "",
         "desired": wish.desired,
-        "claimed": bool(wish.claims),
-        "claim_count": len(wish.claims),
+        "claimed": wish.is_claimed,
+        "claim_count": len(wish.claims) + (wish.guest_claim is not None),
         "age": wish.time_since_creation(),
     }
 

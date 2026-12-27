@@ -51,6 +51,7 @@ def create_app(config_class: type | None = None):
     from app.auth import auth_bp
     from app.wishlist import wishlist_bp
     from app.wishlist.api import api_bp
+    from app.wishlist.shared import shared_bp
     from app.telegram import telegram_bp
     from app.webauthn import webauthn_bp
     from app.admin import admin_bp
@@ -58,6 +59,7 @@ def create_app(config_class: type | None = None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(wishlist_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(shared_bp)
     app.register_blueprint(telegram_bp)
     app.register_blueprint(webauthn_bp)
     app.register_blueprint(admin_bp)
@@ -120,6 +122,19 @@ def create_app(config_class: type | None = None):
                     text(
                         "ALTER TABLE claimed_wish ADD COLUMN status "
                         "VARCHAR(20) NOT NULL DEFAULT 'planned'"
+                    )
+                )
+                conn.commit()
+
+        existing_list_columns = [
+            col["name"] for col in inspector.get_columns("wish_list")
+        ]
+        if "share_token" not in existing_list_columns:
+            with db.engine.connect() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE wish_list ADD COLUMN "
+                        "share_token VARCHAR(43) NULL UNIQUE"
                     )
                 )
                 conn.commit()

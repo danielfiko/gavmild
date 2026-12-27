@@ -309,6 +309,17 @@ class AjaxForm(FlaskForm):
     columns = IntegerField()
 
 
+class GuestClaimForm(FlaskForm):
+    guest_name = StringField(
+        "Navnet ditt",
+        filters=[lambda value: value.strip() if value else value],
+        validators=[
+            InputRequired(message="Skriv navnet ditt for å ta ønsket."),
+            Length(min=2, max=40, message="Navnet må være mellom 2 og 40 tegn."),
+        ],
+    )
+
+
 class TelegramConnectForm(FlaskForm):
     pass
 

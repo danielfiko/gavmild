@@ -35,6 +35,8 @@ class WishList(db.Model):
     # Never null — enforced at the application layer
     expires_at: Mapped[datetime] = mapped_column(db.DateTime, nullable=False)
     archived_at: Mapped[datetime | None] = mapped_column(db.DateTime)
+    # Secret part of the link for guests without an account. None = not shared
+    share_token: Mapped[str | None] = mapped_column(db.String(43), unique=True)
 
     # Relationships
     user: Mapped["User"] = relationship(back_populates="lists")
@@ -96,6 +98,25 @@ class ClaimedWish(db.Model):
         return f"<ClaimedWish wish_id={self.wish_id} user_id={self.user_id}>"
 
 
+class GuestClaim(db.Model):
+    """A wish claimed by someone without an account, through a shared list."""
+
+    wish_id: Mapped[int] = mapped_column(
+        db.Integer, ForeignKey("wish.id"), primary_key=True
+    )
+    guest_name: Mapped[str] = mapped_column(db.String(40), nullable=False)
+    # Random value from the guest's cookie, so only that browser can undo the claim
+    guest_key: Mapped[str] = mapped_column(db.String(43), nullable=False, index=True)
+    date: Mapped[datetime] = mapped_column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+
+    wish: Mapped["Wish"] = relationship(back_populates="guest_claim")
+
+    def __repr__(self) -> str:
+        return f"<GuestClaim wish_id={self.wish_id}>"
+
+
 class Wish(db.Model):
     id: Mapped[int] = mapped_column(db.Integer, primary_key=True)
     date_created: Mapped[datetime] = mapped_column(
@@ -123,11 +144,31 @@ class Wish(db.Model):
     claims: Mapped[List["ClaimedWish"]] = relationship(
         back_populates="wish", cascade="all, delete-orphan"
     )
+    guest_claim: Mapped["GuestClaim | None"] = relationship(
+        back_populates="wish", cascade="all, delete-orphan", lazy="selectin"
+    )
     co_wishers: Mapped[List["CoWishUser"]] = relationship(
         "CoWishUser", cascade="delete"
     )
     reported_link: Mapped["ReportedLink"] = relationship(back_populates="wish")
     wish_list: Mapped["WishList | None"] = relationship(back_populates="wishes")
+
+    @property
+    def is_claimed(self) -> bool:
+        """True if a user or a guest has claimed the wish."""
+        return bool(self.claims) or self.guest_claim is not None
+
+    @staticmethod
+    def get_locked_for_claim(wish_id: int | str) -> "Wish | None":
+        """Return the wish, locked until commit, so two people cannot claim it at once.
+
+        The rollback ends the current read snapshot. Without it, MariaDB would not
+        show a claim that was committed while this request waited for the lock.
+        """
+        db.session.rollback()
+        return db.session.get(
+            Wish, wish_id, with_for_update=True, populate_existing=True
+        )
 
     def is_claimed_by_user(self, user_id):
         """Check if the wish is claimed by the specified user."""
@@ -185,7 +226,7 @@ class Wish(db.Model):
             claimed = 0  # Eget ønske
         elif self.is_claimed_by_user(current_user.id):
             claimed = 1  # Andres ønsket, jeg har claimet
-        elif self.claims:
+        elif self.is_claimed:
             claimed = 2  # Andres ønske, andre har claimet
         else:
             claimed = 3  # Andres ønske, ingen har claimet
