@@ -93,6 +93,7 @@
 
   /* Layout */
   --max-width: 1200px;
+  --content-header-height: 48px;           /* desktop */
 
   /* Focus ring (shared by buttons, links, pills) */
   --focus-ring: 2px solid var(--color-accent);
@@ -1456,8 +1457,15 @@ body.hide-claimed-icons .wish-item--claimed {
 /* --- Media Queries — Desktop (>=980px) --- */
 
 @media only screen and (min-width: 980px) {
+  /* The menu starts level with the content below the page header */
   .sidebar-nav {
     display: block;
+    margin-block-start: calc(var(--content-header-height) + var(--space-4));
+  }
+
+  #content-header {
+    min-height: var(--content-header-height);
+    margin-block-end: var(--space-4);
   }
 
   .container {
