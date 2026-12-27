@@ -1027,11 +1027,6 @@ body.hide-claimed-icons .wish-item--claimed {
   color: var(--color-error-text);
 }
 
-.profile-checkbox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 
 
 /* --- Page: Dashboard — Security Key & Telegram --- */

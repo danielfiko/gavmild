@@ -1,4 +1,20 @@
 {% extends "layouts/logged_in_content.html" %}
+{% macro render_field(field, description=None) %}
+<div class="profile-field">
+    {{ field.label }}
+    {{ field(**({"aria-invalid": "true", "aria-describedby": field.id ~ "-errors"} if field.errors else {})) }}
+    {% if description %}
+        <p class="profile-field-description">{{ description }}</p>
+    {% endif %}
+    {% if field.errors %}
+        <ul class="profile-field-errors list-no-style" id="{{ field.id ~ "-errors" }}">
+        {% for error in field.errors %}
+            <li>{{ error }}</li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endmacro %}
 {% block content_header %}
 {{ super() }}
     <div class="breadcrumb">
@@ -13,17 +29,28 @@
         </div>
     {% endfor %}
 {% endwith %}
-    <div class="dashboard-element mb-4">
-        <div>
-            <div class="dashboard-element-description">
-                <h2>Profil</h2>
-                <p>Endre navn, fødselsdato, e-post, passord og innstillinger.</p>
-            </div>
-            <div>
-                <a href="{{ url_for('auth.profile') }}" class="linkbutton">Endre</a>
-            </div>
-        </div>
-    </div>
+    <section class="dashboard-element mb-4">
+        <form method="POST" action="{{ url_for('auth.profile_update') }}" class="profile-form" novalidate>
+            <h2>Om deg</h2>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_field(profile_form.first_name) }}
+            {{ render_field(profile_form.last_name) }}
+            {{ render_field(profile_form.email, "Du bruker e-posten når du logger inn.") }}
+            {{ render_field(profile_form.date_of_birth, "Bursdagslister du allerede har laget, beholder datoen sin.") }}
+            {{ profile_form.submit(id="profile-submit", class="btn btn-accent") }}
+        </form>
+    </section>
+
+    <section class="dashboard-element mb-4">
+        <form method="POST" action="{{ url_for('auth.profile_change_password') }}" class="profile-form" novalidate>
+            <h2>Passord</h2>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_field(password_form.current_password) }}
+            {{ render_field(password_form.new_password, "Minst 8 tegn.") }}
+            {{ render_field(password_form.confirm_password) }}
+            {{ password_form.submit(id="password-submit", class="btn btn-accent") }}
+        </form>
+    </section>
 
     <div class="dashboard-element">
         <div>

@@ -13,10 +13,9 @@ from app.forms import (
     ChangePasswordForm,
     ProfileForm,
     ProfilePasswordForm,
-    ProfilePreferencesForm,
 )
-from app.auth.models import User, PasswordResetToken, UserLogin, UserPreferences
-from app.wishlist.controllers import get_users_ordered_by_settings, logged_in_content
+from app.auth.models import User, PasswordResetToken, UserLogin
+from app.wishlist.controllers import get_users_ordered_by_settings
 
 
 def handle_valid_token(token_entry: PasswordResetToken, name: str):
@@ -156,33 +155,3 @@ def update_password(user: User, form: ProfilePasswordForm) -> None:
     user.password = hash_password_to_string(password=form.new_password.data or "")
     user.force_pw_change = False
     db.session.commit()
-
-
-def update_preferences(user: User, form: ProfilePreferencesForm) -> None:
-    if user.preferences is None:
-        user.preferences = UserPreferences.create(user_id=user.id)
-    user.preferences.show_claims = form.show_claims.data
-    db.session.commit()
-
-
-def render_profile(
-    profile_form: ProfileForm | None = None,
-    password_form: ProfilePasswordForm | None = None,
-    preferences_form: ProfilePreferencesForm | None = None,
-) -> str:
-    """Render the profile page. A form that is not passed in shows the saved values.
-
-    formdata=None keeps a form from reading fields posted by one of the others.
-    """
-    preferences: UserPreferences | None = current_user.preferences
-    return logged_in_content(
-        template_name="profile.html",
-        page_title="Min profil",
-        profile_form=profile_form or ProfileForm(formdata=None, obj=current_user),
-        password_form=password_form or ProfilePasswordForm(formdata=None),
-        preferences_form=preferences_form
-        or ProfilePreferencesForm(
-            formdata=None,
-            show_claims=preferences.show_claims if preferences else True,
-        ),
-    )

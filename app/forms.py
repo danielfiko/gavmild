@@ -167,11 +167,6 @@ class ProfilePasswordForm(FlaskForm):
     submit = SubmitField("Bytt passord")
 
 
-class ProfilePreferencesForm(FlaskForm):
-    show_claims = BooleanField("Vis hvilke ønsker som er tatt")
-    submit = SubmitField("Lagre innstillinger")
-
-
 class WishForm(FlaskForm):
     wish_title = StringField(
         "Ønske",

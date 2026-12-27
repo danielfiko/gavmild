@@ -7,7 +7,7 @@ from flask.testing import FlaskClient
 
 from app import bcrypt, db as _db
 from app.auth.controllers import hash_password_to_string
-from app.auth.models import User, UserPreferences
+from app.auth.models import User
 
 
 def _create_login_user(
@@ -200,10 +200,9 @@ class TestProfile:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
-            ("GET", "/profil"),
-            ("POST", "/profil"),
-            ("POST", "/profil/passord"),
-            ("POST", "/profil/innstillinger"),
+            ("GET", "/dashboard"),
+            ("POST", "/dashboard/profil"),
+            ("POST", "/dashboard/passord"),
         ],
     )
     def test_requires_login(self, client: FlaskClient, method: str, path: str) -> None:
@@ -212,7 +211,7 @@ class TestProfile:
         assert "login" in response.headers.get("Location", "")
 
     def test_page_shows_saved_values(self, logged_in_client: FlaskClient) -> None:
-        html = logged_in_client.get("/profil").get_data(as_text=True)
+        html = logged_in_client.get("/dashboard").get_data(as_text=True)
         assert 'value="test@example.com"' in html
         assert 'value="1990-01-15"' in html
 
@@ -220,7 +219,7 @@ class TestProfile:
         self, logged_in_client: FlaskClient, sample_user: User
     ) -> None:
         response = logged_in_client.post(
-            "/profil", data=_profile_data(email=" Kari@Example.com ")
+            "/dashboard/profil", data=_profile_data(email=" Kari@Example.com ")
         )
         assert response.status_code == 302
         _db.session.refresh(sample_user)
@@ -231,7 +230,7 @@ class TestProfile:
 
     def test_own_email_can_be_kept(self, logged_in_client: FlaskClient) -> None:
         response = logged_in_client.post(
-            "/profil", data=_profile_data(email="test@example.com")
+            "/dashboard/profil", data=_profile_data(email="test@example.com")
         )
         assert response.status_code == 302
 
@@ -239,7 +238,7 @@ class TestProfile:
         self, logged_in_client: FlaskClient, sample_user: User, other_user: User
     ) -> None:
         response = logged_in_client.post(
-            "/profil", data=_profile_data(email=other_user.email.upper())
+            "/dashboard/profil", data=_profile_data(email=other_user.email.upper())
         )
         assert "allerede i bruk" in response.get_data(as_text=True)
         _db.session.refresh(sample_user)
@@ -262,7 +261,9 @@ class TestProfile:
         sample_user: User,
         overrides: Dict[str, str],
     ) -> None:
-        response = logged_in_client.post("/profil", data=_profile_data(**overrides))
+        response = logged_in_client.post(
+            "/dashboard/profil", data=_profile_data(**overrides)
+        )
         assert response.status_code == 200
         assert "profile-field-errors" in response.get_data(as_text=True)
         _db.session.refresh(sample_user)
@@ -271,7 +272,7 @@ class TestProfile:
     def test_cannot_make_self_admin(
         self, logged_in_client: FlaskClient, sample_user: User
     ) -> None:
-        logged_in_client.post("/profil", data=_profile_data(is_admin="y"))
+        logged_in_client.post("/dashboard/profil", data=_profile_data(is_admin="y"))
         _db.session.refresh(sample_user)
         assert sample_user.first_name == "Kari"
         assert not sample_user.is_admin
@@ -289,7 +290,7 @@ class TestProfilePassword:
         client: FlaskClient, current: str, new: str, confirm: str | None = None
     ) -> str:
         response = client.post(
-            "/profil/passord",
+            "/dashboard/passord",
             data={
                 "current_password": current,
                 "new_password": new,
@@ -332,32 +333,3 @@ class TestProfilePassword:
         assert message in html
         _db.session.refresh(sample_user)
         assert bcrypt.check_password_hash(sample_user.password, "oldpassword")
-
-
-@pytest.mark.usefixtures("_no_birthdays")
-class TestProfilePreferences:
-    def test_creates_missing_preferences(
-        self, logged_in_client: FlaskClient, sample_user: User
-    ) -> None:
-        assert _db.session.get(UserPreferences, sample_user.id) is None
-        response = logged_in_client.post(
-            "/profil/innstillinger", data={"show_claims": "y"}
-        )
-        assert response.status_code == 302
-        preferences = _db.session.get(UserPreferences, sample_user.id)
-        assert preferences is not None
-        assert preferences.show_claims is True
-
-    def test_updates_existing_and_keeps_sort_order(
-        self, logged_in_client: FlaskClient, sample_user: User
-    ) -> None:
-        _db.session.add(
-            UserPreferences.create(user_id=sample_user.id, order_users_by="first_name")
-        )
-        _db.session.commit()
-        logged_in_client.post("/profil/innstillinger", data={})
-        preferences = _db.session.get(UserPreferences, sample_user.id)
-        assert preferences is not None
-        _db.session.refresh(preferences)
-        assert preferences.show_claims is False
-        assert preferences.order_users_by == "first_name"

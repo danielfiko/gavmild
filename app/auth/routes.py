@@ -13,7 +13,6 @@ from app.forms import (
     ChangePasswordForm,
     ProfileForm,
     ProfilePasswordForm,
-    ProfilePreferencesForm,
 )
 from app.auth import auth_bp
 from app.auth.models import User
@@ -29,9 +28,7 @@ from app.auth.controllers import (
     log_user_login,
     handle_valid_token,
     authenticate_user,
-    render_profile,
     update_password,
-    update_preferences,
     update_profile,
 )
 from app.admin.decorators import admin_required
@@ -39,7 +36,10 @@ from app.admin.decorators import admin_required
 
 @auth_bp.route("/dashboard")
 @login_required
-def dashboard():
+def dashboard(
+    profile_form: ProfileForm | None = None,
+    password_form: ProfilePasswordForm | None = None,
+) -> ResponseReturnValue:
     from app.telegram.controllers import generate_unique_code as tg_generate_unique_code
     from app.telegram.models import TelegramUserConnection
 
@@ -88,6 +88,8 @@ def dashboard():
         telegram_connected=bool(current_user.chat_user),
         telegram_bot_url=telegram_bot_url,
         previous_site=previous_site,
+        profile_form=profile_form or ProfileForm(formdata=None, obj=current_user),
+        password_form=password_form or ProfilePasswordForm(formdata=None),
     )
 
 
@@ -111,51 +113,34 @@ def handler_add_security_key():
     abort(405)
 
 
-@auth_bp.get("/profil")
-@login_required
-def profile() -> ResponseReturnValue:
-    return render_profile()
-
-
-@auth_bp.post("/profil")
+@auth_bp.post("/dashboard/profil")
 @login_required
 def profile_update() -> ResponseReturnValue:
     form = ProfileForm()
     if not form.validate_on_submit():
-        return render_profile(profile_form=form)
+        return dashboard(profile_form=form)
     try:
         update_profile(user=current_user, form=form)
     except ValueError as error:
         form.email.errors = [str(error)]
-        return render_profile(profile_form=form)
+        return dashboard(profile_form=form)
     flash("Profilen ble lagret.", "success")
-    return redirect(url_for("auth.profile"))
+    return redirect(url_for("auth.dashboard"))
 
 
-@auth_bp.post("/profil/passord")
+@auth_bp.post("/dashboard/passord")
 @login_required
 def profile_change_password() -> ResponseReturnValue:
     form = ProfilePasswordForm()
     if not form.validate_on_submit():
-        return render_profile(password_form=form)
+        return dashboard(password_form=form)
     try:
         update_password(user=current_user, form=form)
     except ValueError as error:
         form.current_password.errors = [str(error)]
-        return render_profile(password_form=form)
+        return dashboard(password_form=form)
     flash("Passordet ble endret.", "success")
-    return redirect(url_for("auth.profile"))
-
-
-@auth_bp.post("/profil/innstillinger")
-@login_required
-def profile_update_preferences() -> ResponseReturnValue:
-    form = ProfilePreferencesForm()
-    if not form.validate_on_submit():
-        return render_profile(preferences_form=form)
-    update_preferences(user=current_user, form=form)
-    flash("Innstillingene ble lagret.", "success")
-    return redirect(url_for("auth.profile"))
+    return redirect(url_for("auth.dashboard"))
 
 
 @auth_bp.route("/login")
