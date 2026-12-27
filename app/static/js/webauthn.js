@@ -73,6 +73,17 @@ class WebAuthnVerificationError extends Error {
     }
 }
 
+let conditionalCeremonyActive = false;
+
+function cancelConditionalCeremony() {
+    if (!conditionalCeremonyActive) {
+        return false;
+    }
+    SimpleWebAuthnBrowser.WebAuthnAbortService.cancelCeremony();
+    conditionalCeremonyActive = false;
+    return true;
+}
+
 $(document).ready(function() {
     const {
         browserSupportsWebAuthn,
@@ -83,16 +94,25 @@ $(document).ready(function() {
         $('#webauth-authenticate').on('click', handleLogin);
         $('#webauth-register').on('click', handleRegistration);
 
-        if (
-            document.getElementById('email') &&
-            browserSupportsWebAuthnAutofill()
-        ) {
-            beginAuthentication(true).catch((error) => {
-                if (
-                    error.name !== 'AbortError' &&
-                    error.name !== 'NotAllowedError'
-                ) {
-                    console.error('Conditional WebAuthn failed', error);
+        const emailInput = document.getElementById('email');
+        if (emailInput && browserSupportsWebAuthnAutofill()) {
+            conditionalCeremonyActive = true;
+            beginAuthentication(true)
+                .catch((error) => {
+                    if (
+                        error.name !== 'AbortError' &&
+                        error.name !== 'NotAllowedError'
+                    ) {
+                        console.error('Conditional WebAuthn failed', error);
+                    }
+                })
+                .finally(() => {
+                    conditionalCeremonyActive = false;
+                });
+
+            emailInput.addEventListener('input', () => {
+                if (emailInput.value.trim()) {
+                    cancelConditionalCeremony();
                 }
             });
         }
@@ -136,9 +156,22 @@ async function handleRegistration() {
 }
 
 async function handleLogin() {
-    const { WebAuthnAbortService } = SimpleWebAuthnBrowser;
-    WebAuthnAbortService.cancelCeremony();
+    const emailInput = document.getElementById('email');
+    if (
+        emailInput &&
+        !emailInput.value.trim() &&
+        conditionalCeremonyActive
+    ) {
+        emailInput.focus();
+        showWebAuthnError(
+            'Velg Gavmild-passkeyen som vises i e-postfeltet.'
+        );
+        return;
+    }
 
+    if (cancelConditionalCeremony()) {
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
     try {
         await beginAuthentication(false);
     } catch (error) {
@@ -153,8 +186,11 @@ async function handleLogin() {
             browserErrorName === 'NotAllowedError' ||
             browserErrorName === 'AbortError'
         ) {
+            const email = document.getElementById('email')?.value.trim();
             showWebAuthnError(
-                'Ingen passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
+                email
+                    ? 'Ingen godkjent passordnøkkel ble valgt, eller innloggingen ble avbrutt.'
+                    : 'Fant ingen passkey. Skriv inn e-postadressen din og prøv igjen, eller registrer passkey på nytt.'
             );
         } else if (browserErrorName === 'SecurityError') {
             showWebAuthnError(
