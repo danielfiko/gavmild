@@ -25,9 +25,7 @@ class WebauthnCredential(db.Model):
     user_handle: Mapped[str] = mapped_column(db.String(64))
     rp_user_id: Mapped[int] = mapped_column(db.Integer, ForeignKey("user.id"))
     sign_count: Mapped[int] = mapped_column(db.Integer)
-    transports: Mapped[List[AuthenticatorTransport] | None] = mapped_column(
-        db.String(255)
-    )
+    transports: Mapped[str | None] = mapped_column(db.String(255))
     label: Mapped[str] = mapped_column(db.String(90), default="Sikkerhetsnøkkel")
     created_at: Mapped[datetime] = mapped_column(
         db.DateTime, default=lambda: datetime.now(timezone.utc)
@@ -42,10 +40,18 @@ class WebauthnCredential(db.Model):
     def __repr__(self) -> str:
         return f"<WebauthnCredential entry_id={self.entry_id} label={self.label!r}>"
 
-    def current_user_is_owner(self):
-        return current_user.id == self.rp_user_id
+    def transport_types(self) -> List[AuthenticatorTransport]:
+        if not self.transports:
+            return []
+        return [
+            AuthenticatorTransport(transport)
+            for transport in self.transports.split(",")
+        ]
 
-    def created_at_string(self):
+    def current_user_is_owner(self) -> bool:
+        return current_user.is_authenticated and current_user.id == self.rp_user_id
+
+    def created_at_string(self) -> str | None:
         try:
             local_timestamp = self.created_at.replace(tzinfo=pytz.utc).astimezone(
                 pytz.timezone("Europe/Oslo")
@@ -59,7 +65,7 @@ class WebauthnCredential(db.Model):
         except AttributeError:
             return None
 
-    def last_used_time(self):
+    def last_used_time(self) -> str:
         results = db.session.scalar(
             db.select(UserLogin.login_time)
             .where(UserLogin.credential == self.entry_id)
@@ -80,7 +86,7 @@ class WebauthnCredential(db.Model):
         except AttributeError:
             return "-"
 
-    def last_used_os(self):
+    def last_used_os(self) -> str | None:
         user_agent_string = db.session.scalar(
             db.select(UserLogin.user_agent)
             .where(UserLogin.credential == self.entry_id)

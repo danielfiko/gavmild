@@ -1,124 +1,115 @@
-$(document).ready(function() {
-    const { browserSupportsWebAuthn } = SimpleWebAuthnBrowser;
-    if (browserSupportsWebAuthn()) {
-        $(".webauthn-login").css("display", "flex")
-        $("#webauth-authenticate").on("click", handleLogin)
-        $("#webauth-register").on("click", handleRegistration)
-    }
-})
-
-// Start registration when the user clicks a button
-async function handleRegistration() {
-    const {startRegistration} = SimpleWebAuthnBrowser;
-    const elemSuccess = document.getElementById('success');
-    const elemError = document.getElementById('error');
-    const successContainer = $(".status-message-success")
-    const errorContainer = $(".status-message-error")
-
-    // Reset success/error messages
-    elemSuccess.innerHTML = '';
-    elemError.innerHTML = '';
-    successContainer.hide()
-    errorContainer.hide()
-
-    // GET registration options from the endpoint that calls
-    // @simplewebauthn/server -> generateRegistrationOptions()
-    const resp = await fetch('/webauthn/registration-options');
-
-    let attResp;
-    try {
-    // Pass the options to the authenticator and wait for a response
-    attResp = await startRegistration(await resp.json());
-    } catch (error) {
-    // Some basic error handling
-    if (error.name === 'InvalidStateError') {
-        elemError.innerText = 'Feil: Sikkerhetsnøkkelen er antakeligvis allerede registrert.';
-    } else {
-        elemError.innerText = error;
-    }
-    errorContainer.show();
-    throw error;
-    }
-
-    // POST the response to the endpoint that calls
-    // @simplewebauthn/server -> verifyRegistrationResponse()
-    const verificationResp = await fetch('/webauthn/registration-verification', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(attResp),
-    });
-
-    // Wait for the results of verification
-    // Check HTTP status rather than consuming body twice
-    if (verificationResp.ok) {
-        const htmlContent = await verificationResp.text();
-        $(".add-key-container").html(htmlContent)
-    } else {
-        const verificationJSON = await verificationResp.json();
-        elemError.innerText = (verificationJSON && verificationJSON.msg)
-            ? verificationJSON.msg
-            : 'Oisann, noe gikk galt! Prøv igjen.';
-        errorContainer.show();
-    }
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
 
-function nameSecurityKey() {
-
-}
-
-async function handleLogin() {
-    const {startAuthentication} = SimpleWebAuthnBrowser;
-    const elemSuccess = document.getElementById('success');
-    const elemError = document.getElementById('error');
-    // Reset success/error messages
-    elemSuccess.innerHTML = '';
-    elemError.innerHTML = '';
-
-    // GET authentication options from the endpoint that calls
-    // @simplewebauthn/server -> generateAuthenticationOptions()
-    const resp = await fetch('/webauthn/authentication-options', {
+async function fetchWebAuthnOptions(url) {
+    const response = await fetch(url, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
         },
-        body: JSON.stringify({email: $("#email").val()}),
+        body: JSON.stringify({}),
     });
-
-    let asseResp;
-    try {
-    // Pass the options to the authenticator and wait for a response
-    asseResp = await startAuthentication(await resp.json());
-    } catch (error) {
-    // Some basic error handling
-    elemError.innerText = error;
-    throw error;
+    if (!response.ok) {
+        throw new Error('Kunne ikke hente innloggingsalternativer.');
     }
+    return response.json();
+}
 
-    // POST the response to the endpoint that calls
-    // @simplewebauthn/server -> verifyAuthenticationResponse()
-    const verificationResp = await fetch('/webauthn/authentication-verification', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(asseResp),
+async function verifyWebAuthnResponse(url, responseBody) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify(responseBody),
     });
+}
 
-    // Wait for the results of verification
-    const verificationJSON = await verificationResp.json();
+function showWebAuthnError(message) {
+    const elemError = document.getElementById('error');
+    if (elemError) {
+        elemError.innerText = message;
+    }
+    $('.status-message-error').show();
+}
 
-    // Show UI appropriate for the `verified` status
-    if (verificationJSON && verificationJSON.verified) {
-        if (verificationJSON.redirect) {
-            // Redirect the user to a different page
-            window.location.href = verificationJSON.redirect;
+$(document).ready(function() {
+    const { browserSupportsWebAuthn } = SimpleWebAuthnBrowser;
+    if (browserSupportsWebAuthn()) {
+        $('.webauthn-login').css('display', 'flex');
+        $('#webauth-authenticate').on('click', handleLogin);
+        $('#webauth-register').on('click', handleRegistration);
+    }
+});
+
+async function handleRegistration() {
+    const { startRegistration } = SimpleWebAuthnBrowser;
+    const elemSuccess = document.getElementById('success');
+    const elemError = document.getElementById('error');
+    elemSuccess.innerHTML = '';
+    elemError.innerHTML = '';
+    $('.status-message-success').hide();
+    $('.status-message-error').hide();
+
+    try {
+        const optionsJSON = await fetchWebAuthnOptions(
+            '/webauthn/registration-options'
+        );
+        const attestationResponse = await startRegistration({ optionsJSON });
+        const verificationResponse = await verifyWebAuthnResponse(
+            '/webauthn/registration-verification',
+            attestationResponse
+        );
+
+        if (verificationResponse.ok) {
+            $('.add-key-container').html(await verificationResponse.text());
+            return;
         }
-    // elemSuccess.innerHTML = 'Success!';
-    } else {
-        elemError.innerText = (verificationJSON && verificationJSON.msg)
-            ? verificationJSON.msg
-            : 'Oh no, something went wrong!';
+
+        const result = await verificationResponse.json();
+        showWebAuthnError(
+            result.msg || 'Registreringen mislyktes. Prøv igjen.'
+        );
+    } catch (error) {
+        const message = error.name === 'InvalidStateError'
+            ? 'Sikkerhetsnøkkelen er allerede registrert.'
+            : 'Registreringen mislyktes. Prøv igjen.';
+        showWebAuthnError(message);
+    }
+}
+
+async function handleLogin() {
+    const { startAuthentication } = SimpleWebAuthnBrowser;
+    const elemSuccess = document.getElementById('success');
+    const elemError = document.getElementById('error');
+    elemSuccess.innerHTML = '';
+    elemError.innerHTML = '';
+
+    try {
+        const optionsJSON = await fetchWebAuthnOptions(
+            '/webauthn/authentication-options'
+        );
+        const authenticationResponse = await startAuthentication({
+            optionsJSON,
+        });
+        const verificationResponse = await verifyWebAuthnResponse(
+            '/webauthn/authentication-verification',
+            authenticationResponse
+        );
+        const result = await verificationResponse.json();
+
+        if (verificationResponse.ok && result.verified && result.redirect) {
+            window.location.assign(result.redirect);
+            return;
+        }
+        showWebAuthnError(result.msg || 'Innloggingen mislyktes. Prøv igjen.');
+    } catch (error) {
+        if (error.name !== 'NotAllowedError') {
+            console.error('WebAuthn authentication failed', error);
+        }
+        showWebAuthnError('Innloggingen mislyktes eller ble avbrutt.');
     }
 }

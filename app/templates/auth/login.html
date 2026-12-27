@@ -24,10 +24,10 @@
             <form method="POST" action="/api/login" class="login-form full-width-form">
                 {{ form.hidden_tag() }}
                 {{ form.email.label }}
-                {{ form.email }}
+                {{ form.email(autocomplete="username webauthn") }}
                 {{ form.password.label }}
                 <div class="password-container">
-                    {{ form.password }}
+                    {{ form.password(autocomplete="current-password") }}
                     <span class="fa-solid fa-eye toggle-password" id="eye" data-toggle-target="#password"></span>
                 </div>
                 <div class="remember-me">

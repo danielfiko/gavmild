@@ -12,6 +12,8 @@ def _safe_read_secret(name: str) -> str | None:
 
 class Config:
     SECRET_KEY: str | None = _safe_read_secret("flask-secret-key")
+    SESSION_COOKIE_HTTPONLY: bool = True
+    SESSION_COOKIE_SAMESITE: str = "Lax"
     db_host: str | None = os.getenv("DATABASE_HOST")
     db_user: str | None = os.getenv("DATABASE_USERNAME")
     db_password: str | None = _safe_read_secret("dba-password")
