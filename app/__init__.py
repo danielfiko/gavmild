@@ -123,13 +123,17 @@ def create_app(config_class: type | None = None):
             db.session.commit()
 
         # Create one Inbox WishList per user and backfill un-assigned wishes into it
-        from app.auth.models import User as _User2
+        from app.auth.models import User as _User2, UserPreferences as _UserPreferences
         from app.wishlist.models import Wish as _Wish, WishList as _WishList
         from app.wishlist.controllers import calculate_expires_at
         from datetime import datetime, timezone as _tz
 
         all_users = db.session.execute(db.select(_User2)).scalars().all()
         for _u in all_users:
+            # Registration did not always create preferences, and without them
+            # the user cannot claim wishes
+            if _u.preferences is None:
+                db.session.add(_UserPreferences.create(user_id=_u.id))
             has_list = db.session.execute(
                 db.select(_WishList).where(_WishList.user_id == _u.id).limit(1)
             ).scalar_one_or_none()
