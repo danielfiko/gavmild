@@ -3,6 +3,8 @@
 // -----------------------------------------------------------------
 
 let user_wishes;
+// The shape of each wish picture seen before, so its space can be kept while it loads.
+const imageRatios = JSON.parse(localStorage.getItem('imageRatios') || '{}');
 $(document).ready(function() {
     // Restore order_by from localStorage before the initial fetch.
     var savedOrderBy = localStorage.getItem('orderBy');
@@ -88,6 +90,20 @@ function requestWishes() {
     });
 }
 
+// Keep the picture's space from last time, and remember its shape for next time.
+function reserveImageSpace(img, url) {
+    if (imageRatios[url]) {
+        img.style.aspectRatio = 'auto ' + imageRatios[url];
+    }
+    $(img).on('load', function() {
+        const ratio = this.naturalWidth + ' / ' + this.naturalHeight;
+        if (this.naturalWidth && imageRatios[url] !== ratio) {
+            imageRatios[url] = ratio;
+            localStorage.setItem('imageRatios', JSON.stringify(imageRatios));
+        }
+    });
+}
+
 // Recalculate the number of columns based on viewport width, then render.
 // Accepts a specific wishes array so filtered subsets can be displayed
 // without overwriting the full user_wishes cache.
@@ -122,6 +138,7 @@ function appendWishesToMain(wishes, columns) {
             $div.append('<span class="wish-list-badge">' + $('<span>').text(wish.list_title).html() + '</span>');
         }
         $div.append('<img src="'+wish.img_url+'" alt="Produktbilde av ønsket">')
+        reserveImageSpace($div.find("img")[0], wish.img_url);
         $div.find("img").on("error", function() {
             $(this).attr("src", "/static/img/gift-default.png");
             var wishId = $div.attr("id");

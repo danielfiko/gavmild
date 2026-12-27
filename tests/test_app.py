@@ -23,6 +23,15 @@ class TestAppFactory:
     def test_uses_sqlite_in_tests(self, app: Flask) -> None:
         assert "sqlite" in app.config["SQLALCHEMY_DATABASE_URI"]
 
+    def test_only_images_are_kept_by_the_browser(self, client: FlaskClient) -> None:
+        logo = client.get("/static/img/logo.png")
+        assert logo.headers["Cache-Control"] == "max-age=86400"
+        stylesheet = client.get("/static/css/main.css")
+        assert stylesheet.headers["Cache-Control"] == "no-cache"
+        missing = client.get("/static/img/missing.png")
+        assert missing.status_code == 404
+        assert missing.headers["Cache-Control"] == "max-age=0"
+
     def test_startup_adds_missing_preferences_only(self, tmp_path: Path) -> None:
         class FileConfig(TestingConfig):
             SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{tmp_path / 'test.db'}"
