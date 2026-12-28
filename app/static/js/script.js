@@ -17,7 +17,6 @@ $(document).ready(function() {
     $(".nav-checkbox").click(toggleHamburger);
     $(".sidebar-nav .order-by").click(order_users_by);
     $(".edit-item").click(editListItem);
-    $("#add-new-key").click(function() {window.location.href = "dashboard/add-security-key"})
     $(".logout-button").click(logoutUser);
     $(document).on('click', '.list-filter-pill', filterWishesByList);
 });
