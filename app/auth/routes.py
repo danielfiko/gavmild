@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from flask import (
     Response,
@@ -9,6 +10,7 @@ from flask import (
     abort,
     jsonify,
     request,
+    session,
 )
 from flask.typing import ResponseReturnValue
 from flask_login import login_required, login_user, logout_user, current_user
@@ -46,7 +48,18 @@ from app.auth.controllers import (
 from app.admin.decorators import admin_required
 
 
-@auth_bp.route("/dashboard")
+@auth_bp.route("/dashboard", defaults={"subpath": ""}, methods=["GET", "POST"])
+@auth_bp.route("/dashboard/<path:subpath>", methods=["GET", "POST"])
+def legacy_dashboard(subpath: str) -> ResponseReturnValue:
+    target = url_for("auth.dashboard")
+    if subpath:
+        target += "/" + subpath
+    if request.query_string:
+        target += "?" + request.query_string.decode("latin-1")
+    return redirect(target, code=308)
+
+
+@auth_bp.route("/min-konto")
 @login_required
 def dashboard(
     profile_form: ProfileForm | None = None,
@@ -57,7 +70,7 @@ def dashboard(
     from app.telegram.models import TelegramUserConnection
 
     template_name = "dashboard.html"
-    page_title = "Dashboard"
+    page_title = "Min konto"
     credentials = None
     if len(current_user.webauthn_credentials) > 0:
         credentials = current_user.webauthn_credentials
@@ -89,10 +102,22 @@ def dashboard(
                 f"https://t.me/{bot_username}?start={connect_id.identifier}"
             )
 
-    previous_site = request.referrer
+    if request.referrer:
+        referrer = urlsplit(request.referrer)
+        origin = urlsplit(request.host_url)
+        if (
+            (referrer.scheme, referrer.netloc) == (origin.scheme, origin.netloc)
+            and referrer.path.startswith("/")
+            and not referrer.path.startswith("//")
+            and referrer.path not in ("/dashboard", "/min-konto")
+            and not referrer.path.startswith(("/dashboard/", "/min-konto/"))
+        ):
+            previous_site = referrer.path
+            if referrer.query:
+                previous_site += "?" + referrer.query
+            session["account_previous_site"] = previous_site
 
-    if not previous_site or previous_site == request.url:
-        previous_site = url_for("auth.dashboard")
+    previous_site = session.get("account_previous_site", url_for("wishlist.index"))
 
     return logged_in_content(
         template_name,
@@ -107,7 +132,7 @@ def dashboard(
     )
 
 
-@auth_bp.route("/dashboard/add-security-key", methods=["GET"])
+@auth_bp.route("/min-konto/add-security-key", methods=["GET"])
 @login_required
 def handler_add_security_key():
     if request.method == "GET":
@@ -127,7 +152,7 @@ def handler_add_security_key():
     abort(405)
 
 
-@auth_bp.post("/dashboard/profil")
+@auth_bp.post("/min-konto/profil")
 @login_required
 def profile_update() -> ResponseReturnValue:
     form = ProfileForm()
@@ -142,7 +167,7 @@ def profile_update() -> ResponseReturnValue:
     return redirect(url_for("auth.dashboard"))
 
 
-@auth_bp.post("/dashboard/passord")
+@auth_bp.post("/min-konto/passord")
 @login_required
 def profile_change_password() -> ResponseReturnValue:
     form = ProfilePasswordForm()
@@ -157,7 +182,7 @@ def profile_change_password() -> ResponseReturnValue:
     return redirect(url_for("auth.dashboard"))
 
 
-@auth_bp.post("/dashboard/profilbilde")
+@auth_bp.post("/min-konto/profilbilde")
 @login_required
 def profile_picture_update() -> ResponseReturnValue:
     form = ProfilePictureForm()
@@ -172,7 +197,7 @@ def profile_picture_update() -> ResponseReturnValue:
     return redirect(url_for("auth.dashboard"))
 
 
-@auth_bp.post("/dashboard/profilbilde/fjern")
+@auth_bp.post("/min-konto/profilbilde/fjern")
 @login_required
 def profile_picture_remove() -> ResponseReturnValue:
     remove_profile_picture(user=current_user)

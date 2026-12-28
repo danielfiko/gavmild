@@ -66,8 +66,8 @@ class TestAuthRoutes:
         response = client.get("/login")
         assert response.status_code == 200
 
-    def test_unauthenticated_dashboard_redirects(self, client: FlaskClient) -> None:
-        response = client.get("/dashboard")
+    def test_unauthenticated_account_redirects(self, client: FlaskClient) -> None:
+        response = client.get("/min-konto")
         assert response.status_code == 302
         assert "/login" in response.headers["Location"]
 

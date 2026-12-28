@@ -15,10 +15,11 @@
     <div class="header-nav-container nav-toggle-item background-white">
         <ul class="header-nav list-no-style">
             <li>
-                <a href="/dashboard" class="header-user">
+                <span class="header-user">
                     {{ avatar(current_user.first_name, current_user.profile_picture_url) }}{{ current_user.username | capitalize }}
-                </a>
+                </span>
             </li>
+            <li><a href="{{ url_for('auth.dashboard') }}"><i class="fas fa-user"></i> Min konto</a></li>
             {% if current_user.is_admin %}
             <li><a href="{{ url_for('admin.index') }}"><i class="fas fa-shield-halved"></i> Admin</a></li>
             {% endif %}
