@@ -142,7 +142,7 @@ class TestLogoutApi:
         response = logged_in_client.post("/api/logout")
         assert response.status_code == 302
         # Subsequent request should redirect to login
-        follow = logged_in_client.get("/dashboard")
+        follow = logged_in_client.get("/min-konto")
         assert follow.status_code == 302
         assert "login" in follow.headers.get("Location", "")
 
@@ -207,11 +207,11 @@ class TestProfile:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
-            ("GET", "/dashboard"),
-            ("POST", "/dashboard/profil"),
-            ("POST", "/dashboard/passord"),
-            ("POST", "/dashboard/profilbilde"),
-            ("POST", "/dashboard/profilbilde/fjern"),
+            ("GET", "/min-konto"),
+            ("POST", "/min-konto/profil"),
+            ("POST", "/min-konto/passord"),
+            ("POST", "/min-konto/profilbilde"),
+            ("POST", "/min-konto/profilbilde/fjern"),
             ("GET", "/profilbilde/1"),
         ],
     )
@@ -221,15 +221,83 @@ class TestProfile:
         assert "login" in response.headers.get("Location", "")
 
     def test_page_shows_saved_values(self, logged_in_client: FlaskClient) -> None:
-        html = logged_in_client.get("/dashboard").get_data(as_text=True)
+        html = logged_in_client.get("/min-konto").get_data(as_text=True)
         assert 'value="test@example.com"' in html
         assert 'value="1990-01-15"' in html
+        assert "<h1>Min konto</h1>" in html
+        assert '<span class="header-user">' in html
+        assert 'href="/min-konto"><i class="fas fa-user"></i> Min konto</a>' in html
+        assert 'href="/min-konto/add-security-key"' in html
+
+    def test_back_link_survives_account_navigation(
+        self, logged_in_client: FlaskClient
+    ) -> None:
+        response = logged_in_client.get(
+            "/min-konto", headers={"Referer": "http://localhost/?filter=mine"}
+        )
+        assert 'href="/?filter=mine"' in response.get_data(as_text=True)
+
+        response = logged_in_client.post(
+            "/min-konto/profil",
+            data={},
+            headers={"Referer": "http://localhost/min-konto"},
+        )
+        assert 'href="/?filter=mine"' in response.get_data(as_text=True)
+
+        response = logged_in_client.get(
+            "/min-konto",
+            headers={"Referer": "http://localhost/min-konto/add-security-key"},
+        )
+        assert 'href="/?filter=mine"' in response.get_data(as_text=True)
+        response = logged_in_client.get(
+            "/min-konto", headers={"Referer": "http://localhost/min-konto?refresh=1"}
+        )
+        assert 'href="/?filter=mine"' in response.get_data(as_text=True)
+
+    @pytest.mark.parametrize(
+        "referrer",
+        [None, "http://localhost/min-konto", "https://example.com/elsewhere"],
+    )
+    def test_back_link_falls_back_to_home(
+        self, logged_in_client: FlaskClient, referrer: str | None
+    ) -> None:
+        headers = {"Referer": referrer} if referrer else {}
+        html = logged_in_client.get("/min-konto", headers=headers).get_data(
+            as_text=True
+        )
+        assert (
+            '<a href="/"><i class="fa-solid fa-arrow-left"></i><span>Tilbake</span></a>'
+            in html
+        )
+
+    def test_security_key_back_link_points_to_account(
+        self, logged_in_client: FlaskClient
+    ) -> None:
+        html = logged_in_client.get("/min-konto/add-security-key").get_data(
+            as_text=True
+        )
+        assert 'href="/min-konto" class="link-accent"' in html
+
+    @pytest.mark.parametrize(
+        ("method", "old_path", "new_path"),
+        [
+            ("GET", "/dashboard?tab=profil", "/min-konto?tab=profil"),
+            ("GET", "/dashboard/add-security-key", "/min-konto/add-security-key"),
+            ("POST", "/dashboard/profil", "/min-konto/profil"),
+        ],
+    )
+    def test_old_account_urls_redirect(
+        self, client: FlaskClient, method: str, old_path: str, new_path: str
+    ) -> None:
+        response = client.open(old_path, method=method)
+        assert response.status_code == 308
+        assert response.headers["Location"] == new_path
 
     def test_update_saves_all_fields(
         self, logged_in_client: FlaskClient, sample_user: User
     ) -> None:
         response = logged_in_client.post(
-            "/dashboard/profil", data=_profile_data(email=" Kari@Example.com ")
+            "/min-konto/profil", data=_profile_data(email=" Kari@Example.com ")
         )
         assert response.status_code == 302
         _db.session.refresh(sample_user)
@@ -240,7 +308,7 @@ class TestProfile:
 
     def test_own_email_can_be_kept(self, logged_in_client: FlaskClient) -> None:
         response = logged_in_client.post(
-            "/dashboard/profil", data=_profile_data(email="test@example.com")
+            "/min-konto/profil", data=_profile_data(email="test@example.com")
         )
         assert response.status_code == 302
 
@@ -248,7 +316,7 @@ class TestProfile:
         self, logged_in_client: FlaskClient, sample_user: User, other_user: User
     ) -> None:
         response = logged_in_client.post(
-            "/dashboard/profil", data=_profile_data(email=other_user.email.upper())
+            "/min-konto/profil", data=_profile_data(email=other_user.email.upper())
         )
         assert "allerede i bruk" in response.get_data(as_text=True)
         _db.session.refresh(sample_user)
@@ -272,7 +340,7 @@ class TestProfile:
         overrides: Dict[str, str],
     ) -> None:
         response = logged_in_client.post(
-            "/dashboard/profil", data=_profile_data(**overrides)
+            "/min-konto/profil", data=_profile_data(**overrides)
         )
         assert response.status_code == 200
         assert "profile-field-errors" in response.get_data(as_text=True)
@@ -282,7 +350,7 @@ class TestProfile:
     def test_cannot_make_self_admin(
         self, logged_in_client: FlaskClient, sample_user: User
     ) -> None:
-        logged_in_client.post("/dashboard/profil", data=_profile_data(is_admin="y"))
+        logged_in_client.post("/min-konto/profil", data=_profile_data(is_admin="y"))
         _db.session.refresh(sample_user)
         assert sample_user.first_name == "Kari"
         assert not sample_user.is_admin
@@ -300,7 +368,7 @@ class TestProfilePassword:
         client: FlaskClient, current: str, new: str, confirm: str | None = None
     ) -> str:
         response = client.post(
-            "/dashboard/passord",
+            "/min-konto/passord",
             data={
                 "current_password": current,
                 "new_password": new,
@@ -362,7 +430,7 @@ class TestProfilePicture:
     @staticmethod
     def _upload(client: FlaskClient, data: bytes) -> TestResponse:
         return client.post(
-            "/dashboard/profilbilde",
+            "/min-konto/profilbilde",
             data={"picture": (BytesIO(data), "bilde.png")},
             content_type="multipart/form-data",
         )
@@ -407,9 +475,9 @@ class TestProfilePicture:
 
     def test_remove(self, logged_in_client: FlaskClient, sample_user: User) -> None:
         self._upload(logged_in_client, _image_bytes())
-        logged_in_client.post("/dashboard/profilbilde/fjern")
+        logged_in_client.post("/min-konto/profilbilde/fjern")
         # Removing twice is harmless
-        response = logged_in_client.post("/dashboard/profilbilde/fjern")
+        response = logged_in_client.post("/min-konto/profilbilde/fjern")
         assert response.status_code == 302
         assert _db.session.get(ProfilePicture, sample_user.id) is None
         response = logged_in_client.get(f"/profilbilde/{sample_user.id}")
@@ -441,5 +509,5 @@ class TestProfilePicture:
         assert "for stort" in response.get_data(as_text=True)
 
     def test_missing_file_is_rejected(self, logged_in_client: FlaskClient) -> None:
-        response = logged_in_client.post("/dashboard/profilbilde")
+        response = logged_in_client.post("/min-konto/profilbilde")
         assert "Velg et bilde" in response.get_data(as_text=True)

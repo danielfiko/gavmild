@@ -103,7 +103,7 @@
                 {% endif %}
             </div>
             <div>
-                <button id="add-new-key" class="btn btn-secondary">Legg til</button>
+                <a href="{{ url_for('auth.handler_add_security_key') }}" class="btn btn-secondary">Legg til</a>
             </div>
         </div>
         {% if credentials %}
