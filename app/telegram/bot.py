@@ -22,7 +22,7 @@ sys_msg = (
     "- Keep messages concise"
     "- Match the tone to the context (celebratory, helpful, gentle reminder, etc.)"
     "- Use Telegram's HTML markdown formatting where appropriate (e.g. for usernames, commands, or to add emphasis)."
-    #Do NOT escape any characters. Do NOT add backslashes before *, _, `, [, ], (, ), #, +, -, =, |, {, }, ., !"
+    # Do NOT escape any characters. Do NOT add backslashes before *, _, `, [, ], (, ), #, +, -, =, |, {, }, ., !"
 )
 
 
@@ -84,17 +84,14 @@ def message_from_command(context):
     return " ".join(context.args)
 
 
-
 def strip_markdown_escapes(text: str) -> str:
-    return re.sub(r'\\([_*\[\]()#`>+\-=|{}.!])', r'\1', text)
+    return re.sub(r"\\([_*\[\]()#`>+\-=|{}.!])", r"\1", text)
 
 
 async def send_markdown_message(bot, chat_id, text):
-    #text = strip_markdown_escapes(text)
-    #text = escape_markdown(text, version=2)
-    await bot.send_message(
-        chat_id=chat_id, text=text, parse_mode="HTML"
-    )
+    # text = strip_markdown_escapes(text)
+    # text = escape_markdown(text, version=2)
+    await bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML")
 
 
 # ---------------------------------------------------------------------------
@@ -222,14 +219,14 @@ async def solve(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if result["ok"]:
         content = f"Skriv en kort melding om at forslaget {result['message']} har blitt implementert."
-        chat_id=update.effective_chat.id
+        chat_id = update.effective_chat.id
 
         if len(context.args) > 1:
             content += f" {' '.join(context.args[1:])}"
             chat_id = flask_app.config["CHAT_GROUP_ID"]
-        
+
         text = openai_api(flask_app, content)
-        
+
         await send_markdown_message(context.bot, chat_id, text)
 
     elif result.get("not_found"):
@@ -325,6 +322,45 @@ async def gpt(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await send_markdown_message(context.bot, update.effective_chat.id, response)
 
 
+async def translate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    flask_app = context.bot_data["flask_app"]
+    chat_id = update.effective_chat.id
+    replied = update.message.reply_to_message
+    original = (replied.text or replied.caption) if replied else None
+
+    if not original:
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text="Svar på en tekstmelding med /oversett for å oversette den.",
+        )
+        return
+
+    await context.bot.send_chat_action(
+        chat_id=chat_id, action=constants.ChatAction.TYPING
+    )
+    try:
+        translation = openai_api(
+            flask_app,
+            original,
+            "Du er en oversetter. Oversett meldingen til norsk bokmål. "
+            "Hvis den allerede er på norsk, oversett den til engelsk. "
+            "Svar kun med oversettelsen, som ren tekst.",
+        )
+    except Exception:
+        logger.exception("Translation failed")
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text="Noe gikk dessverre galt. Prøv på nytt senere.",
+        )
+        return
+
+    await context.bot.send_message(
+        chat_id=chat_id,
+        text=f"Her er oversettelsen av meldingen:\n\n{translation}",
+        reply_to_message_id=replied.message_id,
+    )
+
+
 @admin_only
 async def gpt_to_group(update: Update, context: ContextTypes.DEFAULT_TYPE):
     flask_app = context.bot_data["flask_app"]
@@ -365,6 +401,7 @@ def start_bot(flask_app):
     application.add_handler(CommandHandler("slett", delete))
     application.add_handler(CommandHandler("solve", solve))
     application.add_handler(CommandHandler("gpt", gpt))
+    application.add_handler(CommandHandler("oversett", translate))
     application.add_handler(CommandHandler("gpt_group", gpt_to_group))
     application.add_handler(CommandHandler("msg_group", message_to_group))
     application.add_handler(CommandHandler("users", list_users))
