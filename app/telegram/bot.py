@@ -5,7 +5,6 @@ from functools import wraps
 
 from openai import OpenAI
 from telegram import Update, constants
-from telegram.helpers import escape_markdown
 from telegram.ext import ApplicationBuilder, ContextTypes, CommandHandler
 
 logger = logging.getLogger(__name__)
@@ -343,7 +342,7 @@ async def translate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             flask_app,
             original,
             "Du er en oversetter. Oversett meldingen til norsk bokmål. "
-            "Hvis den allerede er på norsk, oversett den til engelsk. "
+            "Hvis den allerede er på norsk, oversett den til svensk. "
             "Svar kun med oversettelsen, som ren tekst.",
         )
     except Exception:
